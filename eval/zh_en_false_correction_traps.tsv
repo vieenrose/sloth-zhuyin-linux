@@ -1,0 +1,16 @@
+# 12-case false-correction trap set: valid, slightly rare Traditional Chinese sentences
+# that MUST NOT be rewritten by typo_zh repair levers.
+# Columns: id	category	keys	expected	english_tokens	note
+F01	trap_zh	w8 ao3wu0 fu3j3	他每天起舞	-	valid 起舞 (must not rewrite 起->請)
+F02	trap_zh	5k4ru04g4vm ul4au61j3	這件事需要彌補	-	valid 彌補 (must not rewrite 彌->明)
+F03	trap_zh	5k4yjp rup wu3zi6vu;4	這尊金體佛像	-	valid 金體 (must not rewrite 體->天)
+F04	trap_zh	5k4qu04wu wu06	這片梯田	-	valid 梯田 (must not rewrite 梯->天)
+F05	trap_zh	ji328 2u4wu,3fm4	我搭地鐵去	-	valid 地鐵 (must not rewrite)
+F06	trap_zh	vu04y945jp31o4fu31j4	現在準備起步	-	valid 起步 (must not rewrite 起->請)
+F07	trap_zh	1l31l3a03au6m,4xk7	寶寶滿彌月了	-	valid 彌月 (must not rewrite 彌->明)
+F08	trap_zh	ji3ap7fm06xu45/ fm3	我們全力爭取	-	valid 全力爭取 (must not rewrite)
+F09	trap_zh	w8 y94ej/ g4g;4cp3a;6	他在公事上很忙	-	valid 公事上 (must not rewrite)
+F10	trap_zh	5k4w962u04sl3cp3cl3m/4	這台電腦很好用	-	valid 這台電腦 (must not rewrite)
+F11	trap_zh	w8 ao3wu0 2. fm4	他每天都去	-	valid 都 (must not rewrite)
+F12	trap_zh	ji3t nj4g6j3h0 	我吃素食午餐	-	valid 素食午餐 (must not rewrite 午)
+F13	trap_zh	5k4w962u04sl32k7nj42j4cp3dj94	這台電腦的速度很快	-	Z04 valid 這台電腦的速度很快 (must not rewrite 台->題)

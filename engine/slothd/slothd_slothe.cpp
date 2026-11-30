@@ -564,6 +564,18 @@ int main(int argc, char ** argv) {
         return 1;
     }
     AssocMap assoc = load_assoc_map(table_path);
+    float tai_bonus = 10.0f;
+    if (const char * env_tai = std::getenv("SLOTHD_TAI_PREF")) {
+        if (strcmp(env_tai, "0") == 0 || strcmp(env_tai, "false") == 0) {
+            tai_bonus = 0.0f;
+        }
+    }
+    if (const char * env_tai_b = std::getenv("SLOTHD_TAI_BONUS")) {
+        try {
+            tai_bonus = std::stof(env_tai_b);
+        } catch (const std::exception &) {
+        }
+    }
     std::unordered_map<std::string, int> syl_vocab;
     if (!load_int_map(vocab_path, syl_vocab)) {
         fprintf(stderr, "error: failed to load syl_vocab '%s'\n", vocab_path.c_str());
@@ -814,6 +826,7 @@ int main(int argc, char ** argv) {
                     }
                 }
             }
+            const std::vector<bool> orig_toneless = is_toneless;
 
             std::unordered_map<int, std::string> hints;
             if (req.contains("hints") && req["hints"].is_object()) {
@@ -868,9 +881,55 @@ int main(int argc, char ** argv) {
                 }
             }
 
-            // DL-1 typo repair for impossible syllables (e.g. key-slip typo
-            // with tone, or lone initial consonant with anyTone).
+            // Unknown-syllable repair:
+            //   - base_syms.size() == 1: contextual initial-only shorthand (e.g. ㄉ -> 搭)
+            //   - base_syms.size() >= 2: DL-1 typo repair for impossible syllables
             static const char *const kAllTones[] = {"", "ˊ", "ˇ", "ˋ", "˙"};
+            auto greedy_from_logits = [&](const std::vector<float> & lg_buf,
+                                          int override_pos,
+                                          const std::string & override_ch) {
+                std::string s;
+                std::vector<std::string> scratch;
+                for (int k = 0; k < T; k++) {
+                    if (k == override_pos && !override_ch.empty()) {
+                        s += override_ch;
+                        continue;
+                    }
+                    const auto & kcands = syllable_candidates(
+                        table, syllables[k], scratch, is_toneless[k]);
+                    const float * krow = &lg_buf[(size_t) k * n_char];
+                    float best_v = -1e30f;
+                    std::string best_c;
+                    for (const auto & ch : kcands) {
+                        auto cit = char2id.find(ch);
+                        if (cit == char2id.end()) continue;
+                        float v = krow[cit->second];
+                        if (tai_bonus > 0.0f && ch == "台" &&
+                            strip_tones(syllables[k]) == "ㄊㄞ") {
+                            v += tai_bonus;
+                        }
+                        if (v > best_v) {
+                            best_v = v;
+                            best_c = ch;
+                        }
+                    }
+                    if (best_c == "臺" && tai_bonus > 0.0f &&
+                        strip_tones(syllables[k]) == "ㄊㄞ") {
+                        for (const auto & ch : kcands) {
+                            if (ch == "台" && char2id.count(ch)) {
+                                best_c = "台";
+                                break;
+                            }
+                        }
+                    }
+                    if (best_c.empty()) {
+                        best_c = kcands.empty() ? "?" : kcands.front();
+                    }
+                    s += best_c;
+                }
+                return s;
+            };
+
             for (int i = 0; i < T; i++) {
                 if (table.tonal.find(syllables[i]) != table.tonal.end()) {
                     continue;
@@ -881,7 +940,7 @@ int main(int argc, char ** argv) {
                     if (is_tone_mark(ch)) tone += ch;
                     else base_syms.push_back(ch);
                 }
-                if (base_syms.size() < 2) continue;
+                if (base_syms.empty()) continue;
 
                 struct FixCand {
                     std::string syl;
@@ -890,51 +949,180 @@ int main(int argc, char ** argv) {
                     const std::vector<std::string> * chars;
                 };
                 std::vector<FixCand> fixes;
-                for (const auto & [b, _] : table.toneless) {
-                    std::vector<std::string> b_syms = utf8_chars(b);
-                    if (!dl_distance_le1(b_syms, base_syms)) continue;
-                    if (!is_toneless[i]) {
-                        std::string cand = b + tone;
-                        auto tit = table.tonal.find(cand);
-                        auto vit = syl_vocab.find(cand);
-                        if (tit != table.tonal.end() && vit != syl_vocab.end()) {
-                            fixes.push_back({cand, (int32_t) vit->second,
-                                             (int) b_syms.size(), &tit->second});
-                        }
-                    } else {
-                        for (const char * tmark : kAllTones) {
-                            std::string cand = b + tmark;
+                if (base_syms.size() == 1) {
+                    const std::string & init_sym = base_syms[0];
+                    for (const auto & [b, _] : table.toneless) {
+                        std::vector<std::string> b_syms = utf8_chars(b);
+                        if (b_syms.empty() || b_syms[0] != init_sym) continue;
+                        if (!is_toneless[i] && !tone.empty()) {
+                            std::string cand = b + tone;
                             auto tit = table.tonal.find(cand);
                             auto vit = syl_vocab.find(cand);
                             if (tit != table.tonal.end() && vit != syl_vocab.end()) {
                                 fixes.push_back({cand, (int32_t) vit->second,
                                                  (int) b_syms.size(), &tit->second});
                             }
+                        } else {
+                            for (const char * tmark : kAllTones) {
+                                std::string cand = b + tmark;
+                                auto tit = table.tonal.find(cand);
+                                auto vit = syl_vocab.find(cand);
+                                if (tit != table.tonal.end() && vit != syl_vocab.end()) {
+                                    fixes.push_back({cand, (int32_t) vit->second,
+                                                     (int) b_syms.size(), &tit->second});
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    for (const auto & [b, _] : table.toneless) {
+                        std::vector<std::string> b_syms = utf8_chars(b);
+                        if (!dl_distance_le1(b_syms, base_syms)) continue;
+                        if (!is_toneless[i]) {
+                            std::string cand = b + tone;
+                            auto tit = table.tonal.find(cand);
+                            auto vit = syl_vocab.find(cand);
+                            if (tit != table.tonal.end() && vit != syl_vocab.end()) {
+                                fixes.push_back({cand, (int32_t) vit->second,
+                                                 (int) b_syms.size(), &tit->second});
+                            }
+                        } else {
+                            for (const char * tmark : kAllTones) {
+                                std::string cand = b + tmark;
+                                auto tit = table.tonal.find(cand);
+                                auto vit = syl_vocab.find(cand);
+                                if (tit != table.tonal.end() && vit != syl_vocab.end()) {
+                                    fixes.push_back({cand, (int32_t) vit->second,
+                                                     (int) b_syms.size(), &tit->second});
+                                }
+                            }
                         }
                     }
                 }
                 if (!fixes.empty()) {
                     std::vector<float> tmp_logits((size_t) T * n_char);
-                    int best_j = -1;
-                    float best_score = -1e30f;
                     const int typed_len = (int) base_syms.size();
                     const std::string left_ch = (i > 0) ? base_top1[i - 1] : "";
                     const std::string right_ch = (i + 1 < T) ? base_top1[i + 1] : "";
+
+                    struct ScoredFix {
+                        int j;
+                        float assoc_score;
+                        float pure_lp;
+                        std::string best_ch;
+                        std::string full_sent;
+                    };
+                    std::vector<ScoredFix> sfixes;
+                    sfixes.reserve(fixes.size());
                     for (int j = 0; j < (int) fixes.size(); j++) {
                         syl_ids[i] = fixes[j].sid;
                         slothe_logits(model, syl_ids.data(), T, tmp_logits.data());
                         const float * row = &tmp_logits[(size_t) i * n_char];
+
+                        float row_max = -1e30f;
+                        for (int k = 0; k < n_char; k++) row_max = std::max(row_max, row[k]);
+                        double sum_exp = 0.0;
+                        for (int k = 0; k < n_char; k++) sum_exp += std::exp((double)(row[k] - row_max));
+                        const float lse = row_max + (float) std::log(sum_exp);
+
                         bool has_char = false;
-                        float mx = max_log_prob_with_assoc(
-                            row, n_char, *fixes[j].chars, char2id, assoc,
-                            left_ch, right_ch, has_char);
+                        float best_assoc = -1e30f;
+                        float best_pure = -1e30f;
+                        std::string best_ch_assoc;
+                        const auto left_it = left_ch.empty() ? assoc.end() : assoc.find(left_ch);
+                        for (const auto & ch : *fixes[j].chars) {
+                            auto cit = char2id.find(ch);
+                            if (cit == char2id.end()) continue;
+                            float lp = row[cit->second] - lse;
+                            best_pure = std::max(best_pure, lp);
+                            float sc = lp;
+                            if (left_it != assoc.end()) {
+                                auto bit = left_it->second.find(ch);
+                                if (bit != left_it->second.end()) sc += bit->second;
+                            }
+                            if (!right_ch.empty()) {
+                                auto rit = assoc.find(ch);
+                                if (rit != assoc.end()) {
+                                    auto bit = rit->second.find(right_ch);
+                                    if (bit != rit->second.end()) sc += bit->second;
+                                }
+                            }
+                            if (sc > best_assoc) {
+                                best_assoc = sc;
+                                best_ch_assoc = ch;
+                            }
+                            has_char = true;
+                        }
                         if (!has_char) continue;
-                        float score = mx + 1.5f * (float)(fixes[j].base_len - typed_len);
-                        if (score > best_score) {
-                            best_score = score;
-                            best_j = j;
+                        float ins_bonus = (typed_len >= 2)
+                                              ? 0.4f * (float) std::max(0, fixes[j].base_len - typed_len)
+                                              : 0.0f;
+                        std::string sent_j = greedy_from_logits(tmp_logits, i, best_ch_assoc);
+                        sfixes.push_back({j, best_assoc + ins_bonus, best_pure,
+                                          std::move(best_ch_assoc), std::move(sent_j)});
+                    }
+
+                    int best_j = -1;
+                    if (!sfixes.empty()) {
+                        if (pred_ctx != nullptr && sfixes.size() > 1) {
+                            std::vector<size_t> by_assoc(sfixes.size()), by_pure(sfixes.size());
+                            for (size_t k = 0; k < sfixes.size(); k++) {
+                                by_assoc[k] = k;
+                                by_pure[k] = k;
+                            }
+                            std::sort(by_assoc.begin(), by_assoc.end(),
+                                      [&](size_t a, size_t b) {
+                                          return sfixes[a].assoc_score > sfixes[b].assoc_score;
+                                      });
+                            std::sort(by_pure.begin(), by_pure.end(),
+                                      [&](size_t a, size_t b) {
+                                          return sfixes[a].pure_lp > sfixes[b].pure_lp;
+                                      });
+                            std::vector<size_t> shortlist;
+                            std::unordered_set<std::string> seen_sents;
+                            for (size_t k = 0; k < by_assoc.size() && shortlist.size() < 6; k++) {
+                                size_t idx = by_assoc[k];
+                                if (seen_sents.insert(sfixes[idx].full_sent).second) {
+                                    shortlist.push_back(idx);
+                                }
+                            }
+                            const size_t max_short = 12;
+                            for (size_t k = 0; k < by_pure.size() && shortlist.size() < max_short; k++) {
+                                size_t idx = by_pure[k];
+                                if (seen_sents.insert(sfixes[idx].full_sent).second) {
+                                    shortlist.push_back(idx);
+                                }
+                            }
+                            std::vector<std::string> cand_strs;
+                            cand_strs.reserve(shortlist.size());
+                            for (size_t idx : shortlist) {
+                                cand_strs.push_back(sfixes[idx].full_sent);
+                            }
+                            std::vector<double> pred_lp = score_candidates_with_predictor(
+                                pred_ctx, pred_vocab, left_ctx, right_ctx, cand_strs);
+                            double best_comb = -1e30;
+                            for (size_t c = 0; c < shortlist.size(); c++) {
+                                size_t idx = shortlist[c];
+                                float ins_b = (typed_len >= 2)
+                                                  ? 0.25f * (float) std::max(0, fixes[sfixes[idx].j].base_len - typed_len)
+                                                  : 0.0f;
+                                double comb = (double) sfixes[idx].pure_lp + 0.85 * pred_lp[c] + ins_b;
+                                if (comb > best_comb) {
+                                    best_comb = comb;
+                                    best_j = sfixes[idx].j;
+                                }
+                            }
+                        } else {
+                            float best_sc = -1e30f;
+                            for (const auto & sf : sfixes) {
+                                if (sf.assoc_score > best_sc) {
+                                    best_sc = sf.assoc_score;
+                                    best_j = sf.j;
+                                }
+                            }
                         }
                     }
+
                     if (best_j >= 0) {
                         syllables[i] = fixes[best_j].syl;
                         syl_ids[i] = fixes[best_j].sid;
@@ -999,66 +1187,283 @@ int main(int argc, char ** argv) {
                 }
             }
 
-            // encoder forward
+            // encoder forward + ranking (wrapped in lambda so Lever 3B can re-rank after repair)
             std::vector<float> logits((size_t) T * n_char);
-            slothe_logits(model, syl_ids.data(), T, logits.data());
-
-            // Per position: rank the phonetically-legal candidates that exist
-            // in char2id by their logit; keep the ordered list so we can build
-            // n-best by flipping the tightest positions to 2nd best.
             struct Ranked {
                 std::vector<std::string> chars; // sorted by logit desc
                 std::vector<float> vals;         // parallel logits
             };
             std::vector<Ranked> ranked(T);
-            std::vector<std::string> literal_scratch;
-            for (int i = 0; i < T; i++) {
-                const std::vector<std::string> & cands =
-                    syllable_candidates(table, syllables[i], literal_scratch,
-                                        is_toneless[i]);
-                const float * row = &logits[(size_t) i * n_char];
-                std::vector<std::pair<float, std::string>> scored;
-                for (const auto & ch : cands) {
-                    auto it = char2id.find(ch);
-                    if (it == char2id.end()) {
-                        continue; // char absent from char2id: skip (mirror gate)
-                    }
-                    scored.emplace_back(row[it->second], ch);
-                }
-                if (scored.empty()) {
-                    // No candidate is representable: emit a literal placeholder
-                    // so positions stay aligned. Matches the gate's '?' fallback
-                    // but here we keep the first raw candidate if any exists.
-                    if (!cands.empty()) {
-                        ranked[i].chars.push_back(cands.front());
-                        ranked[i].vals.push_back(0.0f);
-                    } else {
-                        ranked[i].chars.push_back("?");
-                        ranked[i].vals.push_back(0.0f);
-                    }
-                    continue;
-                }
-                std::stable_sort(scored.begin(), scored.end(),
-                                 [](const std::pair<float, std::string> & a,
-                                    const std::pair<float, std::string> & b) {
-                                     return a.first > b.first;
-                                 });
-                for (auto & p : scored) {
-                    ranked[i].chars.push_back(p.second);
-                    ranked[i].vals.push_back(p.first);
-                }
-            }
-
-            // Primary (greedy) sentence: top-1 at every position, clamped by hints.
             std::vector<bool> fixed(T, false);
             std::vector<size_t> pick(T, 0);
-            for (const auto & [idx, ch] : hints) {
-                for (size_t k = 0; k < ranked[idx].chars.size(); k++) {
-                    if (ranked[idx].chars[k] == ch) {
-                        pick[idx] = k;
-                        fixed[idx] = true;
-                        break;
+
+            auto compute_ranked_and_pick = [&]() {
+                slothe_logits(model, syl_ids.data(), T, logits.data());
+                ranked.assign(T, {});
+                std::vector<std::string> literal_scratch;
+                for (int i = 0; i < T; i++) {
+                    const std::vector<std::string> & cands =
+                        syllable_candidates(table, syllables[i], literal_scratch,
+                                            is_toneless[i]);
+                    const float * row = &logits[(size_t) i * n_char];
+                    const bool is_tai = (tai_bonus > 0.0f && strip_tones(syllables[i]) == "ㄊㄞ");
+                    std::vector<std::pair<float, std::string>> scored;
+                    for (const auto & ch : cands) {
+                        auto it = char2id.find(ch);
+                        if (it == char2id.end()) {
+                            continue; // char absent from char2id: skip (mirror gate)
+                        }
+                        float sc = row[it->second];
+                        if (is_tai && ch == "台") {
+                            sc += tai_bonus;
+                        }
+                        scored.emplace_back(sc, ch);
                     }
+                    if (scored.empty()) {
+                        if (!cands.empty()) {
+                            ranked[i].chars.push_back(cands.front());
+                            ranked[i].vals.push_back(0.0f);
+                        } else {
+                            ranked[i].chars.push_back("?");
+                            ranked[i].vals.push_back(0.0f);
+                        }
+                        continue;
+                    }
+                    std::stable_sort(scored.begin(), scored.end(),
+                                     [](const std::pair<float, std::string> & a,
+                                        const std::pair<float, std::string> & b) {
+                                         return a.first > b.first;
+                                     });
+                    for (auto & p : scored) {
+                        ranked[i].chars.push_back(p.second);
+                        ranked[i].vals.push_back(p.first);
+                    }
+                    if (is_tai && !ranked[i].chars.empty() && ranked[i].chars[0] == "臺") {
+                        for (size_t k = 1; k < ranked[i].chars.size(); k++) {
+                            if (ranked[i].chars[k] == "台") {
+                                std::string tai_ch = ranked[i].chars[k];
+                                float tai_val = ranked[i].vals[k];
+                                for (size_t m = k; m > 0; m--) {
+                                    ranked[i].chars[m] = ranked[i].chars[m - 1];
+                                    ranked[i].vals[m] = ranked[i].vals[m - 1];
+                                }
+                                ranked[i].chars[0] = tai_ch;
+                                ranked[i].vals[0] = tai_val;
+                                break;
+                            }
+                        }
+                    }
+                }
+                fixed.assign(T, false);
+                pick.assign(T, 0);
+                for (const auto & [idx, ch] : hints) {
+                    for (size_t k = 0; k < ranked[idx].chars.size(); k++) {
+                        if (ranked[idx].chars[k] == ch) {
+                            pick[idx] = k;
+                            fixed[idx] = true;
+                            break;
+                        }
+                    }
+                }
+            };
+
+            compute_ranked_and_pick();
+
+            // Lever 3B: Strictly-gated anomaly-triggered missing-final insertion
+            // repair for legal syllables (e.g. ㄊㄧ->ㄊㄧㄢ 金體->今天, ㄑㄧˇ->ㄑㄧㄥˇ 起問->請問).
+            // Only fires when a position has zero assoc_tc.tsv bigram support on BOTH
+            // sides, an is_ins candidate has assoc_tc.tsv support (top 3), AND
+            // pred_q35_60m-q4.gguf scores a repair > 6.0 nats higher.
+            if (pred_ctx != nullptr && T >= 2 && !assoc.empty()) {
+                constexpr double kRepairPredMargin = 6.0;
+                int global_best_pos = -1;
+                std::string global_best_syl;
+                int32_t global_best_sid = 1;
+                double global_best_delta = kRepairPredMargin;
+
+                std::string orig_sent;
+                for (int k = 0; k < T; k++) orig_sent += ranked[k].chars[pick[k]];
+
+                for (int i = 0; i < T; i++) {
+                    if (fixed[i]) continue;
+                    if (table.tonal.find(syllables[i]) == table.tonal.end()) continue;
+                    const std::string cur_ch = ranked[i].chars[pick[i]];
+                    const std::string left_ch = (i > 0) ? ranked[i - 1].chars[pick[i - 1]] : "";
+                    const std::string right_ch = (i + 1 < T) ? ranked[i + 1].chars[pick[i + 1]] : "";
+                    bool left_ok = (!left_ch.empty() && assoc.count(left_ch) &&
+                                    assoc.at(left_ch).count(cur_ch));
+                    bool right_ok = (!right_ch.empty() && assoc.count(cur_ch) &&
+                                     assoc.at(cur_ch).count(right_ch));
+                    if (left_ok || right_ok) continue;
+
+                    std::vector<std::string> base_syms;
+                    std::string tone;
+                    for (const auto & ch : utf8_chars(syllables[i])) {
+                        if (is_tone_mark(ch)) tone += ch;
+                        else base_syms.push_back(ch);
+                    }
+                    if (base_syms.empty()) continue;
+
+                    struct AssocCand {
+                        std::string syl;
+                        int32_t sid;
+                        const std::vector<std::string> * chars;
+                        float pre_assoc_sc;
+                    };
+                    std::vector<AssocCand> assoc_cands;
+                    const auto lit = left_ch.empty() ? assoc.end() : assoc.find(left_ch);
+
+                    auto collect_syl = [&](const std::string & cand_syl) {
+                        auto tit = table.tonal.find(cand_syl);
+                        auto vit = syl_vocab.find(cand_syl);
+                        if (tit == table.tonal.end() || vit == syl_vocab.end()) return;
+                        bool has_assoc_cand = false;
+                        float best_pre_sc = -1e30f;
+                        for (const auto & ch : tit->second) {
+                            if (char2id.find(ch) == char2id.end()) continue;
+                            float sc = 0.0f;
+                            bool hit = false;
+                            if (lit != assoc.end()) {
+                                auto bit = lit->second.find(ch);
+                                if (bit != lit->second.end()) {
+                                    sc += bit->second;
+                                    hit = true;
+                                }
+                            }
+                            if (!right_ch.empty()) {
+                                auto rit = assoc.find(ch);
+                                if (rit != assoc.end()) {
+                                    auto bit = rit->second.find(right_ch);
+                                    if (bit != rit->second.end()) {
+                                        sc += bit->second;
+                                        hit = true;
+                                    }
+                                }
+                            }
+                            if (hit) {
+                                has_assoc_cand = true;
+                                if (sc > best_pre_sc) best_pre_sc = sc;
+                            }
+                        }
+                        if (!has_assoc_cand) return;
+                        assoc_cands.push_back({cand_syl, (int32_t) vit->second, &tit->second, best_pre_sc});
+                    };
+
+                    for (const auto & [b, _] : table.toneless) {
+                        std::vector<std::string> b_syms = utf8_chars(b);
+                        if (b_syms == base_syms) continue;
+                        if (!dl_distance_le1(b_syms, base_syms)) continue;
+                        const bool is_ins = (b_syms.size() == base_syms.size() + 1);
+                        if (!is_ins) continue;
+                        if (!orig_toneless[i]) {
+                            collect_syl(b + tone);
+                        } else {
+                            for (const char * tmark : kAllTones) {
+                                collect_syl(std::string(b) + tmark);
+                            }
+                        }
+                    }
+                    if (assoc_cands.empty()) continue;
+
+                    std::sort(assoc_cands.begin(), assoc_cands.end(),
+                              [](const AssocCand & a, const AssocCand & b) {
+                                  return a.pre_assoc_sc > b.pre_assoc_sc;
+                              });
+                    if (assoc_cands.size() > 3) {
+                        assoc_cands.resize(3);
+                    }
+
+                    struct RepCand {
+                        std::string syl;
+                        int32_t sid;
+                        float assoc_sc;
+                        std::string sent;
+                    };
+                    std::vector<RepCand> rep_cands;
+                    std::vector<float> tmp_logits((size_t) T * n_char);
+                    const int32_t orig_sid = syl_ids[i];
+
+                    for (const auto & ac : assoc_cands) {
+                        syl_ids[i] = ac.sid;
+                        slothe_logits(model, syl_ids.data(), T, tmp_logits.data());
+                        const float * row = &tmp_logits[(size_t) i * n_char];
+                        bool ok = false;
+                        float mx = max_log_prob_with_assoc(
+                            row, n_char, *ac.chars, char2id, assoc,
+                            left_ch, right_ch, ok);
+                        if (!ok) continue;
+                        std::string best_c;
+                        float best_v = -1e30f;
+                        for (const auto & ch : *ac.chars) {
+                            auto cit = char2id.find(ch);
+                            if (cit == char2id.end()) continue;
+                            float v = row[cit->second];
+                            if (lit != assoc.end()) {
+                                auto bit = lit->second.find(ch);
+                                if (bit != lit->second.end()) v += bit->second;
+                            }
+                            if (!right_ch.empty()) {
+                                auto rit = assoc.find(ch);
+                                if (rit != assoc.end()) {
+                                    auto bit = rit->second.find(right_ch);
+                                    if (bit != rit->second.end()) v += bit->second;
+                                }
+                            }
+                            if (v > best_v) {
+                                best_v = v;
+                                best_c = ch;
+                            }
+                        }
+                        if (best_c.empty()) continue;
+                        std::string s = greedy_from_logits(tmp_logits, i, best_c);
+                        rep_cands.push_back({ac.syl, ac.sid, mx, std::move(s)});
+                    }
+                    syl_ids[i] = orig_sid;
+
+                    if (!rep_cands.empty()) {
+                        std::sort(rep_cands.begin(), rep_cands.end(),
+                                  [](const RepCand & a, const RepCand & b) {
+                                      return a.assoc_sc > b.assoc_sc;
+                                  });
+                        std::vector<std::string> cand_strs = {orig_sent};
+                        std::vector<size_t> cand_idx;
+                        std::unordered_set<std::string> seen = {orig_sent};
+                        for (size_t r = 0; r < rep_cands.size() && cand_strs.size() < 6; r++) {
+                            if (seen.insert(rep_cands[r].sent).second) {
+                                cand_strs.push_back(rep_cands[r].sent);
+                                cand_idx.push_back(r);
+                            }
+                        }
+                        if (cand_strs.size() > 1) {
+                            std::vector<double> pred_lp = score_candidates_with_predictor(
+                                pred_ctx, pred_vocab, left_ctx, right_ctx, cand_strs);
+                            if (std::getenv("SLOTHD_DEBUG")) {
+                                fprintf(stderr, "[L3B pos=%d syl=%s] orig=%s (%.2f)\n",
+                                        i, syllables[i].c_str(), cand_strs[0].c_str(), pred_lp[0]);
+                                for (size_t c = 1; c < cand_strs.size(); c++) {
+                                    fprintf(stderr, "  cand=%s -> %s (pred=%.2f, delta=%.2f)\n",
+                                            rep_cands[cand_idx[c - 1]].syl.c_str(),
+                                            cand_strs[c].c_str(), pred_lp[c], pred_lp[c] - pred_lp[0]);
+                                }
+                            }
+                            for (size_t c = 1; c < cand_strs.size(); c++) {
+                                double delta = pred_lp[c] - pred_lp[0];
+                                if (delta > global_best_delta) {
+                                    global_best_delta = delta;
+                                    global_best_pos = i;
+                                    const auto & win = rep_cands[cand_idx[c - 1]];
+                                    global_best_syl = win.syl;
+                                    global_best_sid = win.sid;
+                                }
+                            }
+                        }
+                    }
+                }
+                if (global_best_pos >= 0) {
+                    syllables[global_best_pos] = global_best_syl;
+                    syl_ids[global_best_pos] = global_best_sid;
+                    is_toneless[global_best_pos] = false;
+                    compute_ranked_and_pick();
                 }
             }
 
