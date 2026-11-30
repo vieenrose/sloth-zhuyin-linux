@@ -13,6 +13,7 @@ EMCC="$EMSDK/upstream/emscripten/emcc"
 
 SIMD="${SIMD:-1}"; THREADS="${THREADS:-0}"; OUT="${OUT:-slothe}"
 CFLAGS="-O3 -DNDEBUG -DGGML_USE_CPU"
+grep -q "ggml_prec_set_acc" "$GGML/include/ggml.h" 2>/dev/null && CFLAGS="$CFLAGS -DSLOTHE_HAVE_GGML_PREC_SET_ACC"
 LINK=""
 [ "$SIMD" = 1 ] && CFLAGS="$CFLAGS -msimd128"
 [ "$THREADS" = 1 ] && { CFLAGS="$CFLAGS -pthread"; LINK="$LINK -pthread -sPTHREAD_POOL_SIZE=8"; }

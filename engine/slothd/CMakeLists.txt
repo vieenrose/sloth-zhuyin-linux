@@ -27,6 +27,13 @@ set_target_properties(slothd PROPERTIES
 add_executable(slothd_slothe slothd_slothe.cpp slothe.cpp)
 target_compile_features(slothd_slothe PRIVATE cxx_std_17)
 target_compile_definitions(slothd_slothe PRIVATE SLOTHE_NO_MAIN)
+if(EXISTS "${LLAMA_CPP_DIR}/ggml/include/ggml.h")
+    file(READ "${LLAMA_CPP_DIR}/ggml/include/ggml.h" _slothd_ggml_h)
+    string(FIND "${_slothd_ggml_h}" "ggml_prec_set_acc" _slothd_has_prec_set_acc)
+    if(NOT _slothd_has_prec_set_acc EQUAL -1)
+        target_compile_definitions(slothd_slothe PRIVATE SLOTHE_HAVE_GGML_PREC_SET_ACC)
+    endif()
+endif()
 target_include_directories(slothd_slothe PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${LLAMA_CPP_DIR}/include"

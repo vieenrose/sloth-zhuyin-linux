@@ -24,6 +24,15 @@
 #include <algorithm>
 #include <thread>
 
+// Upstream ggml replaced ggml_mul_mat_set_prec() with ggml_prec_set_acc().
+static inline void slothe_mul_mat_set_f32(ggml_tensor * t) {
+#ifdef SLOTHE_HAVE_GGML_PREC_SET_ACC
+    ggml_prec_set_acc(t, GGML_PREC_F32);
+#else
+    ggml_mul_mat_set_prec(t, GGML_PREC_F32);
+#endif
+}
+
 // ---------------- hyperparameters ----------------
 struct slothe_hparams {
     int dim        = 352;
@@ -216,7 +225,7 @@ static ggml_tensor * slothe_block(ggml_context * ctx, const slothe_model & m, in
     v = ggml_permute(ctx, v, 0, 2, 1, 3); // [hd, T, nkv]
 
     ggml_tensor * kq = ggml_mul_mat(ctx, k, q); // [T, T, nh]
-    ggml_mul_mat_set_prec(kq, GGML_PREC_F32);
+    slothe_mul_mat_set_f32(kq);
     kq = ggml_soft_max_ext(ctx, kq, nullptr, 1.0f / sqrtf((float)hd), 0.0f);
 
     v = ggml_cont(ctx, ggml_transpose(ctx, v)); // [T, hd, nkv]
@@ -268,7 +277,7 @@ static ggml_cgraph * build_forward_graph(ggml_context * ctx, const slothe_model 
     out.norm = x; ggml_set_output(x);
 
     ggml_tensor * logits = ggml_mul_mat(ctx, m.get("output.weight"), x); // [n_char, T]
-    ggml_mul_mat_set_prec(logits, GGML_PREC_F32);
+    slothe_mul_mat_set_f32(logits);
     out.logits = logits; ggml_set_output(logits);
 
     ggml_cgraph * gf = ggml_new_graph(ctx);
