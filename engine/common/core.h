@@ -65,15 +65,19 @@ struct ComposingCore {
 
     // Finalize the current run into tokens at the cursor. forcedEnglish: the
     // run is one literal token, never segmented (lone-Shift mode).
-    void commitRun(const Segmenter *segmenter, bool forcedEnglish) {
+    void commitRun(const Segmenter *segmenter, bool forcedEnglish,
+                   bool explicitSpace = true) {
         if (rawKeys.empty() || !segmenter) {
             return;
         }
         std::vector<SegTok> run;
         if (forcedEnglish) {
-            run.push_back({false, rawKeys});
+            run.push_back({false, rawKeys, false, true});
         } else {
-            run = segmenter->segment(rawKeys);
+            const int ins =
+                tokCursor < 0 ? static_cast<int>(toks.size()) : tokCursor;
+            const bool prevZh = (ins > 0 && toks[ins - 1].zh);
+            run = segmenter->segment(rawKeys, prevZh, explicitSpace);
         }
         insertTokens(std::move(run));
         rawKeys.clear();
@@ -98,11 +102,29 @@ struct ComposingCore {
     // zhuyin run was tone-1 (commit only), so no literal space is kept there.
     // Call this ONLY from the space handler, never for tone keys / punctuation.
     void commitRunKeepSpace(const Segmenter *segmenter, bool forcedEnglish) {
-        commitRun(segmenter, forcedEnglish);
+        commitRun(segmenter, forcedEnglish, true);
         const int ins =
             tokCursor < 0 ? static_cast<int>(toks.size()) : tokCursor;
         if (ins > 0 && !toks[ins - 1].zh && toks[ins - 1].v != " ") {
             insertToken({false, " "});
+        }
+    }
+
+    // Collapse a lone Dachen initial consonant separated by Space strictly
+    // between two Zhuyin syllables (e.g. "他每天2 捷運上班" -> initial ㄉ
+    // with anyTone=true) so the decoder can repair dropped-final/tone slips.
+    static void collapseInitialShorthand(std::vector<SegTok> &toks) {
+        for (size_t i = 1; i + 2 < toks.size(); i++) {
+            if (toks[i - 1].zh && !toks[i].zh && toks[i].v.size() == 1 &&
+                !toks[i].forcedEn && !toks[i + 1].zh &&
+                toks[i + 1].v == " " && toks[i + 2].zh) {
+                auto it = dachenMap().find(toks[i].v[0]);
+                if (it != dachenMap().end() &&
+                    it->second.second == Slot::Initial) {
+                    toks[i] = {true, it->second.first, true, false};
+                    toks.erase(toks.begin() + static_cast<ptrdiff_t>(i + 1));
+                }
+            }
         }
     }
 
@@ -333,87 +355,113 @@ public:
         return phraseCands[segFocus];
     }
 
-    // Re-decode the sentence conditioned on the user's picks (hint-aware
-    // model) and update the segments the user has NOT touched; the reply's
-    // hint-conditioned candidate ranking replaces the lists (later ↓ lists
-    // reflect the picks).
+    // Re-decode the contiguous zh run(s) containing userFixed, conditioned on
+    // the user's picks and surrounding left/right tokens, and update the
+    // segments in that run the user has NOT touched; the reply's
+    // hint-conditioned candidate ranking replaces those lists.
     void rescore() {
-        // pure-zh sentences only (position mapping is 1:1 with the daemon)
-        for (const auto &s : syllables) {
-            if (s.empty()) {
-                return;
-            }
-        }
         if (userFixed.empty()) {
             return;
         }
-        std::map<int, std::string> hints;
-        for (int i : userFixed) {
-            if (i >= 0 && i < static_cast<int>(positions.size())) {
-                hints[i] = positions[i][segSel[i]];
-            }
-        }
-        std::vector<std::string> sentences;
-        std::vector<std::vector<std::string>> cand;
-        if (decoder_) {
-            DecodeResult dr = decoder_->decodeWithHints(syllables, hints);
-            sentences = std::move(dr.sentences);
-            cand = std::move(dr.candidates);
-        } else {
-            json full;
-            sentences = queryDecoderWithHints(syllables, hints, &full);
-            if (full.contains("candidates")) {
-                try {
-                    cand = full["candidates"]
-                               .get<std::vector<std::vector<std::string>>>();
-                } catch (const std::exception &) {
-                }
-            }
-        }
-        if (sentences.empty() || !matchesPositions(sentences[0], positions)) {
-            return; // daemon down / non-hint model: keep current selections
-        }
-        {
-            {
-                auto &r = cand;
-                if (!r.empty() && r.size() == positions.size()) {
-                    bool ok = true;
-                    for (size_t i = 0; i < r.size(); i++) {
-                        if (r[i].size() != positions[i].size()) {
-                            ok = false;
-                            break;
-                        }
-                    }
-                    if (ok) {
-                        // remap current selections to the new ordering first
-                        for (size_t i = 0; i < positions.size(); i++) {
-                            const std::string cur = positions[i][segSel[i]];
-                            for (size_t j = 0; j < r[i].size(); j++) {
-                                if (r[i][j] == cur) {
-                                    segSel[i] = static_cast<int>(j);
-                                    break;
-                                }
-                            }
-                        }
-                        positions = std::move(r);
-                        phraseCands.clear(); // phrase ranks are stale too
-                    }
-                }
-            }
-        }
-        // adopt the re-scored chars for every segment the user hasn't touched
-        for (size_t i = 0; i < positions.size(); i++) {
-            if (userFixed.count(static_cast<int>(i))) {
+        const int N = static_cast<int>(syllables.size());
+        int runStart = 0;
+        while (runStart < N) {
+            if (syllables[runStart].empty()) {
+                runStart++;
                 continue;
             }
-            std::string span = utf8CharSlice(sentences[0], intervals[i].first,
-                                             intervals[i].second);
-            for (size_t j = 0; j < positions[i].size(); j++) {
-                if (positions[i][j] == span) {
-                    segSel[i] = static_cast<int>(j);
-                    break;
+            int runEnd = runStart;
+            while (runEnd < N && !syllables[runEnd].empty()) {
+                runEnd++;
+            }
+
+            std::map<int, std::string> hints;
+            for (int i : userFixed) {
+                if (i >= runStart && i < runEnd &&
+                    i < static_cast<int>(positions.size())) {
+                    hints[i - runStart] = positions[i][segSel[i]];
                 }
             }
+            if (!hints.empty()) {
+                std::vector<std::string> runSyls(
+                    syllables.begin() + runStart, syllables.begin() + runEnd);
+                std::vector<std::vector<std::string>> runPos(
+                    positions.begin() + runStart, positions.begin() + runEnd);
+                std::string leftCtx;
+                for (int k = 0; k < runStart; k++) {
+                    leftCtx += positions[k][segSel[k]];
+                }
+                std::string rightCtx;
+                for (int k = runEnd; k < N; k++) {
+                    rightCtx += positions[k][segSel[k]];
+                }
+
+                std::vector<std::string> sentences;
+                std::vector<std::vector<std::string>> cand;
+                if (decoder_) {
+                    DecodeResult dr = decoder_->decodeWithHints(
+                        runSyls, hints, leftCtx, rightCtx);
+                    sentences = std::move(dr.sentences);
+                    cand = std::move(dr.candidates);
+                } else {
+                    json full;
+                    sentences = queryDecoderWithHints(runSyls, hints, &full,
+                                                      leftCtx, rightCtx);
+                    if (full.contains("candidates")) {
+                        try {
+                            cand =
+                                full["candidates"]
+                                    .get<std::vector<std::vector<std::string>>>();
+                        } catch (const std::exception &) {
+                        }
+                    }
+                }
+                if (!sentences.empty() &&
+                    matchesPositions(sentences[0], runPos)) {
+                    if (!cand.empty() && cand.size() == runPos.size()) {
+                        bool ok = true;
+                        for (size_t j = 0; j < cand.size(); j++) {
+                            if (cand[j].size() != runPos[j].size()) {
+                                ok = false;
+                                break;
+                            }
+                        }
+                        if (ok) {
+                            for (int i = runStart; i < runEnd; i++) {
+                                const std::string cur = positions[i][segSel[i]];
+                                const auto &rc = cand[i - runStart];
+                                for (size_t j = 0; j < rc.size(); j++) {
+                                    if (rc[j] == cur) {
+                                        segSel[i] = static_cast<int>(j);
+                                        break;
+                                    }
+                                }
+                                positions[i] = std::move(cand[i - runStart]);
+                            }
+                            phraseCands.clear();
+                        }
+                    }
+                    size_t off = 0;
+                    for (int i = runStart; i < runEnd; i++) {
+                        size_t bestLen = 0;
+                        int bestIdx = -1;
+                        for (size_t j = 0; j < positions[i].size(); j++) {
+                            const auto &c = positions[i][j];
+                            if (c.size() > bestLen &&
+                                sentences[0].compare(off, c.size(), c) == 0) {
+                                bestLen = c.size();
+                                bestIdx = static_cast<int>(j);
+                            }
+                        }
+                        if (bestIdx >= 0 && !userFixed.count(i)) {
+                            segSel[i] = bestIdx;
+                        }
+                        off += bestLen;
+                    }
+                }
+            }
+
+            runStart = runEnd;
         }
     }
 

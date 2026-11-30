@@ -17,13 +17,20 @@
 // so the DP keeps real words whole even when they contain a valid zhuyin
 // substring (code=ㄏㄟ+de, api=ㄇㄣ+i). Not exhaustive — the Shift English mode
 // covers the rest.
+import { createRequire } from 'module';
+const _casing = (() => {
+  if (typeof globalThis !== 'undefined' && globalThis.SlothCasing) return globalThis.SlothCasing;
+  try { return createRequire(import.meta.url)('./casing.js'); } catch { return null; }
+})();
+const isProtectedEnglishOrAlnum = lower => _casing ? _casing.isProtectedEnglishOrAlnum(lower) : false;
+
 export const WORDS = new Set(('a about after all also am an and any api app are as at back be '+
 'because been best big but buy by call can check code come could data day deal do does done down '+
-'driving each email end even every file find first for free from get go good google great '+
+'driving each email end even every file find first for free from full get go good google great '+
 'group had happy has have he help her here hey hi him his hot hour how i if in info is issue it '+
 'its just keyword know last let like line link list live login look mail make man many may me '+
 'meeting more most my need new next no not note now number of off ok on one online only open or '+
-'order other our out over page part people php play please post python read really right run '+
+'order other our out over page part people php play please post pull python read really right run '+
 'same say search see server service she should show sir site so some sorry sound support sure '+
 'system take team tech test text than thank thanks that the their them then there these they '+
 'thing think this those time to today too tool top try two up us use user very video want was '+
@@ -49,13 +56,13 @@ export function makeSegmenter(DACHEN, TONEK, validBase, words=WORDS){
         // 19=ㄅㄞ, 5=ㄓ) is ambiguous with a NUMBER, so it is soft (expensive)
         // — otherwise it gets carved out of number literals (2024-01-15,
         // COVID-19, 3-5). A tone digit still marks it hard (204=ㄉㄢˋ) below.
-        res.push({len:L+1, v:bopo, syms:L+1, hard:dig&&letter});
-        if(tk && TONEK[tk]) res.push({len:L+2, v:bopo+TONEK[tk], syms:L+1, hard:true});
+        res.push({len:L+1, v:bopo, syms:L+1, hard:dig&&letter, hasTone:false});
+        if(tk && TONEK[tk]) res.push({len:L+2, v:bopo+TONEK[tk], syms:L+1, hard:true, hasTone:true});
       } else if(tk && TONEK[tk]){
         // typo tolerance: an unknown base followed by a tone key is still
         // unambiguous zhuyin intent (key-slip typo). Emit it at extra cost;
         // the decoder repairs it (model-scored edit-distance-1 correction).
-        res.push({len:L+2, v:bopo+TONEK[tk], syms:L+1, hard:true, typo:true});
+        res.push({len:L+2, v:bopo+TONEK[tk], syms:L+1, hard:true, typo:true, hasTone:true});
       }
     }
     return res;
@@ -78,31 +85,44 @@ export function makeSegmenter(DACHEN, TONEK, validBase, words=WORDS){
     const syls=[]; for(let i=n;i>0;i=from[i]) syls.push(tok[i]); syls.reverse();
     return syls;
   }
+  const isValid1LetterZhuyinTone = (first, tone, len) =>
+    len === 2 && !!TONEK[tone] && !!DACHEN[first] && validBase.has(DACHEN[first][0]);
   const symCount = s => [...s].length; // toneless syllable: chars = symbols
-  return function segment(keys){
+  const hasToneSuffix = s => /[ˊˇˋ˙]$/.test(s);
+  return function segment(keys, prevZh=false, explicitSpace=true){
     const n=keys.length;
     const dp=new Array(n+1).fill(null); dp[0]={cost:0,toks:[],dict:false};
     const relax=(j,cost,tok,from,dict=false)=>{ if(!dp[j]||cost<dp[j].cost) dp[j]={cost,toks:[...dp[from].toks,tok],dict}; };
     for(let i=0;i<n;i++){
       if(!dp[i]) continue;
-      for(const s of zhAt(keys,i)){                       // zhuyin syllable
-        // hard (tone/digit) syllables are cheap; soft (pure-letter) ones are
-        // expensive so they don't get carved out of English words (model, world)
-        let c = (s.hard ? (s.syms>=2?1.0:2.6) : (s.syms>=2?3.0:4.2)) + (s.typo?1.5:0);
-        if(dp[i].dict && !s.typo) c = Math.min(c, 2.7);
-        relax(i+s.len, dp[i].cost + c, {t:'zh',v:s.v}, i);
+      const isDecimalDot = (keys[i]==='.' && i>0 && isDigit(keys[i-1]) && i+1<n && isDigit(keys[i+1]));
+      if(!isDecimalDot){
+        for(const s of zhAt(keys,i)){                       // zhuyin syllable
+          // hard (tone/digit) syllables are cheap; soft (pure-letter) ones are
+          // expensive so they don't get carved out of English words (model, world)
+          let c = (s.hard ? (s.syms>=2?1.0:2.6) : (s.syms>=2?3.0:4.2)) + (s.typo?1.5:0);
+          if(dp[i].dict && !s.typo) c = Math.min(c, 2.7);
+          const nextIsSpace = (i+s.len<n && keys[i+s.len]===' ');
+          const anyTone = !s.hasTone && ((i+s.len<n && !nextIsSpace) || (i+s.len===n && !explicitSpace));
+          relax(i+s.len, dp[i].cost + c, {t:'zh',v:s.v,anyTone}, i);
+        }
+      } else {
+        relax(i+2, dp[i].cost + 0.5, {t:'en',v:keys.slice(i,i+2)}, i);
       }
       if(isAlnum(keys[i]))                               // English run (each length)
         for(let j=i+1;j<=n && isAlnum(keys[j-1]);j++){
-          if(TONEK[keys[j-1]] && j-i>=2 && !isDigit(keys[j-2])) break;
           const seg=keys.slice(i,j), L=j-i;
+          const lower=seg.toLowerCase();
+          const protectedAlnum=isProtectedEnglishOrAlnum(lower);
+          if(TONEK[keys[j-1]] && j-i>=2 && !isDigit(keys[j-2]) &&
+             (isValid1LetterZhuyinTone(keys[i], keys[j-1], L) || !protectedAlnum)) break;
           // per-char cost; lone letters penalized (a 1-char English token in
           // zhuyin is almost always a mis-segmentation, e.g. api); known words
           // of length>=3 discounted so they stay whole despite a valid zhuyin
           // substring (code) — but the cost is floored so short dict words
           // ('or','is') can't become negative-cost chain fodder that the DP
           // strings together to undercut honest segmentations (7w|or|ld).
-          const isDict=(L>=3 && words.has(seg.toLowerCase()));
+          const isDict=(L>=3 && words.has(lower)) || protectedAlnum;
           const disc=isDict?3:0;
           const cost=dp[i].cost + Math.max(0.9, 1 + 0.6*L + (L===1?1.5:0) - disc);
           relax(j, cost, {t:'en',v:seg}, i, isDict);
@@ -137,13 +157,38 @@ export function makeSegmenter(DACHEN, TONEK, validBase, words=WORDS){
     // that only tile through single-letter syllables (hello, app, api) stay
     // English.
     const refined=[];
-    for(const t of out){
+    for(let idx=0; idx<out.length; idx++){
+      const t=out[idx];
       if(t.t==='en'){
+        if(isProtectedEnglishOrAlnum(t.v.toLowerCase())){
+          refined.push({...t}); continue;
+        }
         const w=wholeSyllable(t.v);
-        if(w){ refined.push({t:'zh',v:w}); continue; }
+        if(w){
+          const isLast=(idx+1===out.length);
+          const anyTone=!hasToneSuffix(w) && (!isLast || !explicitSpace);
+          refined.push({t:'zh',v:w,anyTone});
+          continue;
+        }
         const syls=fullZhParse(t.v);
-        if(syls && syls.length>=2 && syls.every(s=>symCount(s)>=2)){
-          for(const v of syls) refined.push({t:'zh',v}); continue;
+        const confident = syls && syls.length>=2 && syls.every(s=>symCount(s)>=2);
+        let adjZhParse = false;
+        if(!confident && syls && syls.length>=2 && syls.some(s=>symCount(s)>=2) && t.v.length<=8){
+          const lower=t.v.toLowerCase();
+          const hasUpper=/[A-Z]/.test(t.v);
+          const leftZh=refined.length?refined[refined.length-1].t==='zh':prevZh;
+          const rightEn=(idx+1<out.length && out[idx+1].t!=='zh');
+          if(!hasUpper && leftZh && !rightEn && !words.has(lower) && !isProtectedEnglishOrAlnum(lower)){
+            adjZhParse=true;
+          }
+        }
+        if(confident || adjZhParse){
+          for(let k=0; k<syls.length; k++){
+            const isLast=(k+1===syls.length && idx+1===out.length);
+            const anyTone=!hasToneSuffix(syls[k]) && (!isLast || !explicitSpace);
+            refined.push({t:'zh',v:syls[k],anyTone});
+          }
+          continue;
         }
       }
       refined.push({...t});

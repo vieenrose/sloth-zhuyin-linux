@@ -10,6 +10,7 @@
 // decode worker (std::thread + g_idle_add back to the GLib loop), and paints
 // (preedit text, IBusLookupTable, auxiliary text).
 #include "assoc.h"
+#include "casing.h"
 #include "core.h"
 #include "display.h"
 #include "segment.h"
@@ -63,6 +64,7 @@ struct SlothImpl {
 
     bool enMode = false;
     bool fullWidth = false;
+    bool suppressCasing = false;
     bool shiftAlone = false;
     bool symbolMode = false;
     int symCat = 0;
@@ -461,27 +463,53 @@ struct SlothImpl {
         std::string ctx = surroundingContext();
         stopWorker();
         const uint64_t generation = ++liveGeneration;
+        const bool noCasing = suppressCasing;
         worker = std::thread([this, generation, ctx = std::move(ctx),
-                              toks = comp.toks]() {
+                              toks = comp.toks, noCasing]() {
             std::vector<std::string> disp;
             std::string runCtx = ctx;
+            std::string prevEnTok;
             size_t i = 0;
             bool allOk = true;
             while (i < toks.size() && !workerStop.load()) {
                 if (!toks[i].zh) {
-                    disp.push_back(toks[i].v);
-                    runCtx += toks[i].v;
+                    std::string d = applyCanonicalCasing(
+                        toks[i].v, runCtx, prevEnTok, toks[i].forcedEn, noCasing);
+                    disp.push_back(d);
+                    runCtx += d;
+                    if (d != " ") {
+                        bool hasAlnum = false;
+                        for (unsigned char ch : d) {
+                            if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+                                (ch >= '0' && ch <= '9')) {
+                                hasAlnum = true;
+                                break;
+                            }
+                        }
+                        if (hasAlnum) prevEnTok = d;
+                        else prevEnTok.clear();
+                    }
                     i++;
                     continue;
                 }
+                prevEnTok.clear();
                 std::vector<std::string> run;
+                std::vector<int> toneless;
                 const size_t start = i;
                 while (i < toks.size() && toks[i].zh) {
+                    if (toks[i].anyTone) {
+                        toneless.push_back(static_cast<int>(run.size()));
+                    }
                     run.push_back(toks[i].v);
                     i++;
                 }
+                std::string rightCtx;
+                for (size_t k = i; k < toks.size() && !toks[k].zh; k++) {
+                    rightCtx += toks[k].v;
+                }
                 DaemonError err = DaemonError::None;
-                auto sentences = queryDecoder(run, 1, runCtx, inflightFd, err);
+                auto sentences = queryDecoder(run, 1, runCtx, inflightFd, err,
+                                              nullptr, rightCtx, toneless);
                 std::vector<std::string> runDisp;
                 if (!sentences.empty() &&
                     alignDecodedRun(sentences[0], run, runDisp)) {
@@ -548,7 +576,8 @@ struct SlothImpl {
     }
 
     void startDecode(bool commitDirect = false) {
-        comp.commitRun(segmenter.get(), enMode);
+        comp.commitRun(segmenter.get(), enMode, false);
+        ComposingCore::collapseInitialShorthand(comp.toks);
         if (comp.empty() || phoneticTable.empty()) {
             notice = phoneticTable.empty() ? "無音表" : "";
             render();
@@ -557,6 +586,8 @@ struct SlothImpl {
         std::vector<std::vector<std::string>> positions;
         std::vector<std::pair<int, int>> intervals;
         std::vector<std::string> syllables;
+        std::string casCtx = surroundingContext();
+        std::string prevEn;
         int at = 0;
         for (const auto &t : comp.toks) {
             int span = 1;
@@ -569,10 +600,19 @@ struct SlothImpl {
                     span = static_cast<int>(utf8Length(t.v));
                 }
                 syllables.push_back(t.v);
+                prevEn.clear();
             } else {
-                positions.push_back({t.v});
-                span = static_cast<int>(utf8Length(t.v));
+                std::string cased = applyCanonicalCasing(
+                    t.v, casCtx, prevEn, t.forcedEn, suppressCasing);
+                if (cased != t.v) {
+                    positions.push_back({cased, t.v});
+                } else {
+                    positions.push_back({t.v});
+                }
+                span = static_cast<int>(utf8Length(cased));
                 syllables.push_back("");
+                casCtx += cased;
+                if (cased != " ") prevEn = cased;
             }
             intervals.emplace_back(at, at + span);
             at += span;
@@ -597,8 +637,9 @@ struct SlothImpl {
                             return t.zh && phoneticTable.count(t.v);
                         });
 
+        const bool noCasing = suppressCasing;
         worker = std::thread([this, generation, n, pureZh, commitDirect,
-                              toks = comp.toks,
+                              noCasing, toks = comp.toks,
                               positions = std::move(positions),
                               context = std::move(context)]() {
             DaemonError err = DaemonError::None;
@@ -606,12 +647,17 @@ struct SlothImpl {
             std::vector<std::vector<std::string>> ranked;
             if (pureZh) {
                 std::vector<std::string> syls;
-                for (const auto &t : toks) {
-                    syls.push_back(t.v);
+                std::vector<int> toneless;
+                for (size_t idx = 0; idx < toks.size(); idx++) {
+                    if (toks[idx].anyTone) {
+                        toneless.push_back(static_cast<int>(idx));
+                    }
+                    syls.push_back(toks[idx].v);
                 }
                 json full;
                 for (auto &sentence :
-                     queryDecoder(syls, n, context, inflightFd, err, &full)) {
+                     queryDecoder(syls, n, context, inflightFd, err, &full,
+                                  std::string(), toneless)) {
                     if (!matchesPositions(sentence, positions)) {
                         continue;
                     }
@@ -648,22 +694,37 @@ struct SlothImpl {
                 // between words: "web app" -> "webapp").
                 std::vector<std::string> disp;
                 std::string runCtx = context;
+                std::string prevEnTok;
                 bool ok = true;
                 size_t i = 0;
                 while (i < toks.size() && !workerStop.load()) {
                     if (!toks[i].zh) {
-                        disp.push_back(toks[i].v);
-                        runCtx += toks[i].v;
+                        std::string d = applyCanonicalCasing(
+                            toks[i].v, runCtx, prevEnTok, toks[i].forcedEn,
+                            noCasing);
+                        disp.push_back(d);
+                        runCtx += d;
+                        if (d != " ") prevEnTok = d;
                         i++;
                         continue;
                     }
+                    prevEnTok.clear();
                     std::vector<std::string> run;
+                    std::vector<int> toneless;
                     while (i < toks.size() && toks[i].zh) {
+                        if (toks[i].anyTone) {
+                            toneless.push_back(static_cast<int>(run.size()));
+                        }
                         run.push_back(toks[i].v);
                         i++;
                     }
+                    std::string rightCtx;
+                    for (size_t k = i; k < toks.size() && !toks[k].zh; k++) {
+                        rightCtx += toks[k].v;
+                    }
                     auto sentences =
-                        queryDecoder(run, 1, runCtx, inflightFd, err);
+                        queryDecoder(run, 1, runCtx, inflightFd, err, nullptr,
+                                     rightCtx, toneless);
                     std::vector<std::string> runDisp;
                     if (!sentences.empty() &&
                         alignDecodedRun(sentences[0], run, runDisp)) {
@@ -976,7 +1037,8 @@ struct SlothImpl {
             if (comp.empty()) {
                 return false;
             }
-            comp.commitRun(segmenter.get(), enMode);
+            comp.commitRun(segmenter.get(), enMode, false);
+            ComposingCore::collapseInitialShorthand(comp.toks);
             if (!livePreedit.empty() && liveToks == comp.toks) {
                 acceptConversion(livePreedit);
                 return true;
@@ -1024,13 +1086,21 @@ struct SlothImpl {
                 renderComposing();
                 return true;
             }
+            if (!comp.toks.empty() && !comp.toks.back().zh &&
+                comp.toks.back().v != " ") {
+                comp.insertToken({false, " "});
+                scheduleLiveDecode();
+                renderComposing();
+                return true;
+            }
             return !comp.toks.empty(); // swallow: don't type into app
         }
 
         // A tone key completes the last syllable -> finalize + live decode.
-        if (segToneMark(c) && !comp.rawKeys.empty()) {
+        if (segToneMark(c) && !comp.rawKeys.empty() &&
+            !(segmenter && segmenter->isAlnumContinuation(comp.rawKeys, c))) {
             comp.rawKeys += c;
-            comp.commitRun(segmenter.get(), enMode);
+            comp.commitRun(segmenter.get(), enMode, false);
             scheduleLiveDecode();
             renderComposing();
             return true;
@@ -1193,12 +1263,27 @@ static void ibus_sloth_engine_destroy(IBusObject *obj) {
     IBUS_OBJECT_CLASS(ibus_sloth_engine_parent_class)->destroy(obj);
 }
 
+static void ibus_sloth_engine_set_content_type(IBusEngine *engine,
+                                                 guint purpose, guint hints) {
+    (void)hints;
+    auto *self = reinterpret_cast<IBusSlothEngine *>(engine);
+    self->impl->suppressCasing =
+        (purpose == IBUS_INPUT_PURPOSE_PASSWORD ||
+         purpose == IBUS_INPUT_PURPOSE_PIN ||
+         purpose == IBUS_INPUT_PURPOSE_EMAIL ||
+         purpose == IBUS_INPUT_PURPOSE_URL ||
+         purpose == IBUS_INPUT_PURPOSE_TERMINAL);
+    IBUS_ENGINE_CLASS(ibus_sloth_engine_parent_class)
+        ->set_content_type(engine, purpose, hints);
+}
+
 static void ibus_sloth_engine_class_init(IBusSlothEngineClass *klass) {
     IBusEngineClass *engine_class = IBUS_ENGINE_CLASS(klass);
     engine_class->process_key_event = ibus_sloth_engine_process_key_event;
     engine_class->focus_out = ibus_sloth_engine_focus_out;
     engine_class->reset = ibus_sloth_engine_reset;
     engine_class->disable = ibus_sloth_engine_disable;
+    engine_class->set_content_type = ibus_sloth_engine_set_content_type;
     engine_class->candidate_clicked = ibus_sloth_engine_candidate_clicked;
     IBUS_OBJECT_CLASS(klass)->destroy = ibus_sloth_engine_destroy;
 }

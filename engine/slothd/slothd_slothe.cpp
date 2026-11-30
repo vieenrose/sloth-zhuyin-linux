@@ -164,13 +164,131 @@ bool has_tone_mark(const std::string & syl) {
 //                  code-switch English tokens pass through verbatim).
 const std::vector<std::string> & syllable_candidates(const PhoneticTable & table,
                                                      const std::string & syl,
-                                                     std::vector<std::string> & literal_scratch) {
+                                                     std::vector<std::string> & literal_scratch,
+                                                     bool allow_toneless = false) {
+    if (allow_toneless && !has_tone_mark(syl)) {
+        auto it = table.toneless.find(syl);
+        if (it != table.toneless.end()) {
+            return it->second;
+        }
+    }
     auto it = table.tonal.find(syl);
     if (it != table.tonal.end()) {
         return it->second;
     }
     literal_scratch.assign(1, syl);
     return literal_scratch;
+}
+
+using AssocMap = std::unordered_map<std::string, std::unordered_map<std::string, float>>;
+
+AssocMap load_assoc_map(const std::string & table_path) {
+    AssocMap out;
+    auto slash = table_path.rfind('/');
+    std::string assoc_path = (slash == std::string::npos)
+                                 ? "assoc_tc.tsv"
+                                 : table_path.substr(0, slash + 1) + "assoc_tc.tsv";
+    std::ifstream f(assoc_path);
+    if (!f) return out;
+    std::string line;
+    while (std::getline(f, line)) {
+        auto tab = line.find('\t');
+        if (tab == std::string::npos) continue;
+        std::string head = line.substr(0, tab);
+        std::istringstream ss(line.substr(tab + 1));
+        std::string tail;
+        int rank = 0;
+        auto & dst = out[head];
+        while (ss >> tail) {
+            float bonus = 3.5f - 0.15f * (float) std::min(rank, 15);
+            dst.emplace(tail, bonus);
+            rank++;
+        }
+    }
+    return out;
+}
+
+float max_log_prob_with_assoc(const float * row, int n_char,
+                              const std::vector<std::string> & cands,
+                              const std::unordered_map<std::string, int> & char2id,
+                              const AssocMap & assoc,
+                              const std::string & left_ch,
+                              const std::string & right_ch,
+                              bool & ok) {
+    float row_max = -1e30f;
+    for (int k = 0; k < n_char; k++) {
+        if (row[k] > row_max) row_max = row[k];
+    }
+    double sum_exp = 0.0;
+    for (int k = 0; k < n_char; k++) {
+        sum_exp += std::exp((double)(row[k] - row_max));
+    }
+    const float lse = row_max + (float) std::log(sum_exp);
+    const auto left_it = left_ch.empty() ? assoc.end() : assoc.find(left_ch);
+    float mx = -1e30f;
+    ok = false;
+    for (const auto & ch : cands) {
+        auto cit = char2id.find(ch);
+        if (cit == char2id.end()) continue;
+        float sc = row[cit->second] - lse;
+        if (left_it != assoc.end()) {
+            auto bit = left_it->second.find(ch);
+            if (bit != left_it->second.end()) sc += bit->second;
+        }
+        if (!right_ch.empty()) {
+            auto rit = assoc.find(ch);
+            if (rit != assoc.end()) {
+                auto bit = rit->second.find(right_ch);
+                if (bit != rit->second.end()) sc += bit->second;
+            }
+        }
+        mx = std::max(mx, sc);
+        ok = true;
+    }
+    return mx;
+}
+
+bool dl_distance_le1(const std::vector<std::string> & a,
+                     const std::vector<std::string> & b) {
+    const int n = (int) a.size();
+    const int m = (int) b.size();
+    if (std::abs(n - m) > 1) return false;
+    if (n == m) {
+        int diff = -1;
+        for (int i = 0; i < n; i++) {
+            if (a[i] != b[i]) {
+                if (diff == -1) {
+                    diff = i;
+                } else if (i == diff + 1 && a[diff] == b[i] && a[i] == b[diff]) {
+                    // adjacent transposition: verify rest match
+                    for (int k = i + 1; k < n; k++) {
+                        if (a[k] != b[k]) return false;
+                    }
+                    return true;
+                } else {
+                    return false;
+                }
+            }
+        }
+        return true; // 0 or 1 substitution
+    }
+    // n + 1 == m or m + 1 == n: at most 1 insertion/deletion
+    const auto & sh = (n < m) ? a : b;
+    const auto & lg = (n < m) ? b : a;
+    size_t i = 0, j = 0;
+    bool skipped = false;
+    while (i < sh.size() && j < lg.size()) {
+        if (sh[i] == lg[j]) {
+            i++;
+            j++;
+        } else if (!skipped) {
+            skipped = true;
+            j++;
+        } else {
+            return false;
+        }
+    }
+    return true;
 }
 
 // ---- syl_vocab.json / char2id.json: {"utf8key": int, ...} ----
@@ -224,6 +342,185 @@ void write_all(int fd, const std::string & data) {
     }
 }
 
+// Keep the last `max_bytes` of UTF-8 text without splitting a multi-byte char.
+std::string utf8_tail(const std::string & s, size_t max_bytes) {
+    if (s.size() <= max_bytes) return s;
+    size_t start = s.size() - max_bytes;
+    while (start < s.size() && (static_cast<unsigned char>(s[start]) & 0xC0) == 0x80) {
+        start++;
+    }
+    return s.substr(start);
+}
+
+// Keep the first `max_bytes` of UTF-8 text without splitting a multi-byte char.
+std::string utf8_head(const std::string & s, size_t max_bytes) {
+    if (s.size() <= max_bytes) return s;
+    size_t end = max_bytes;
+    while (end > 0 && (static_cast<unsigned char>(s[end]) & 0xC0) == 0x80) {
+        end--;
+    }
+    return s.substr(0, end);
+}
+
+double log_sum_exp(const float * logits, int n) {
+    float mx = logits[0];
+    for (int i = 1; i < n; i++) {
+        if (logits[i] > mx) mx = logits[i];
+    }
+    double sum = 0.0;
+    for (int i = 0; i < n; i++) {
+        sum += std::exp(static_cast<double>(logits[i] - mx));
+    }
+    return static_cast<double>(mx) + std::log(sum);
+}
+
+std::vector<llama_token> tokenize_text(const llama_vocab * vocab,
+                                       const std::string & text,
+                                       bool add_bos) {
+    std::vector<llama_token> toks(text.size() + 8);
+    int nt = llama_tokenize(vocab, text.c_str(), (int) text.size(),
+                            toks.data(), (int) toks.size(), add_bos, true);
+    if (nt < 0) {
+        toks.resize((size_t)(-nt) + 8);
+        nt = llama_tokenize(vocab, text.c_str(), (int) text.size(),
+                            toks.data(), (int) toks.size(), add_bos, true);
+    }
+    if (nt < 0) return {};
+    toks.resize((size_t) nt);
+    return toks;
+}
+
+// Score candidate strings in context `left_ctx + cand + right_ctx` using
+// `pred_ctx`, reusing the `left_ctx` KV prefix when supported by the model.
+std::vector<double> score_candidates_with_predictor(
+    llama_context * pred_ctx,
+    const llama_vocab * pred_vocab,
+    const std::string & left_ctx,
+    const std::string & right_ctx,
+    const std::vector<std::string> & cand_strs) {
+    std::vector<double> scores(cand_strs.size(), 0.0);
+    if (!pred_ctx || !pred_vocab || cand_strs.empty()) {
+        return scores;
+    }
+
+    const int nv = llama_vocab_n_tokens(pred_vocab);
+    std::string lctx = utf8_tail(left_ctx, 48);
+    std::string rctx = utf8_head(right_ctx, 32);
+
+    std::vector<llama_token> ctx_toks = tokenize_text(pred_vocab, lctx, /*add_bos=*/true);
+    if (ctx_toks.size() > 48) {
+        std::vector<llama_token> trimmed;
+        trimmed.reserve(48);
+        trimmed.push_back(ctx_toks[0]);
+        trimmed.insert(trimmed.end(), ctx_toks.end() - 47, ctx_toks.end());
+        ctx_toks = std::move(trimmed);
+    }
+
+    llama_memory_t mem = llama_get_memory(pred_ctx);
+    bool have_prefix = false;
+    std::vector<float> prefix_logits;
+    double prefix_log_z = 0.0;
+
+    if (!ctx_toks.empty()) {
+        llama_memory_clear(mem, true);
+        llama_batch batch = llama_batch_get_one(ctx_toks.data(), (int) ctx_toks.size());
+        if (llama_decode(pred_ctx, batch) == 0) {
+            const float * lg = llama_get_logits_ith(pred_ctx, -1);
+            if (lg) {
+                prefix_logits.assign(lg, lg + nv);
+                prefix_log_z = log_sum_exp(prefix_logits.data(), nv);
+                have_prefix = true;
+            }
+        }
+    }
+
+    bool can_reuse_prefix = have_prefix;
+
+    for (size_t c = 0; c < cand_strs.size(); c++) {
+        std::string tail_str = cand_strs[c] + rctx;
+        std::vector<llama_token> tail_toks =
+            tokenize_text(pred_vocab, tail_str, /*add_bos=*/false);
+        if (tail_toks.empty()) {
+            continue;
+        }
+        if (ctx_toks.size() + tail_toks.size() > 92) {
+            size_t max_tail = 92 > ctx_toks.size() ? 92 - ctx_toks.size() : 1;
+            tail_toks.resize(max_tail);
+        }
+
+        double total_lp = 0.0;
+        bool scored = false;
+
+        if (can_reuse_prefix) {
+            llama_memory_seq_rm(mem, 1, -1, -1);
+            llama_memory_seq_cp(mem, 0, 1, -1, -1);
+
+            total_lp += static_cast<double>(prefix_logits[tail_toks[0]]) - prefix_log_z;
+            if (tail_toks.size() == 1) {
+                scored = true;
+            } else {
+                const int n_eval = (int) tail_toks.size() - 1;
+                llama_batch batch = llama_batch_init(n_eval, 0, 1);
+                batch.n_tokens = n_eval;
+                for (int j = 0; j < n_eval; j++) {
+                    batch.token[j] = tail_toks[j];
+                    batch.pos[j] = (llama_pos)(ctx_toks.size() + j);
+                    batch.n_seq_id[j] = 1;
+                    batch.seq_id[j][0] = 1;
+                    batch.logits[j] = 1;
+                }
+                if (llama_decode(pred_ctx, batch) == 0) {
+                    for (int j = 0; j < n_eval; j++) {
+                        const float * lg = llama_get_logits_ith(pred_ctx, j);
+                        double lz = log_sum_exp(lg, nv);
+                        total_lp += static_cast<double>(lg[tail_toks[j + 1]]) - lz;
+                    }
+                    scored = true;
+                } else {
+                    can_reuse_prefix = false;
+                }
+                llama_batch_free(batch);
+            }
+        }
+
+        if (!scored) {
+            // Fallback: full decode of ctx_toks + tail_toks on seq 0.
+            std::vector<llama_token> full;
+            full.reserve(ctx_toks.size() + tail_toks.size());
+            full.insert(full.end(), ctx_toks.begin(), ctx_toks.end());
+            full.insert(full.end(), tail_toks.begin(), tail_toks.end());
+            if (full.size() <= 1) {
+                continue;
+            }
+            llama_memory_clear(mem, true);
+            const int n_full = (int) full.size();
+            const int start_pred = ctx_toks.empty() ? 0 : (int) ctx_toks.size() - 1;
+            llama_batch batch = llama_batch_init(n_full - 1, 0, 1);
+            batch.n_tokens = n_full - 1;
+            for (int j = 0; j < n_full - 1; j++) {
+                batch.token[j] = full[j];
+                batch.pos[j] = (llama_pos) j;
+                batch.n_seq_id[j] = 1;
+                batch.seq_id[j][0] = 0;
+                batch.logits[j] = (j >= start_pred) ? 1 : 0;
+            }
+            total_lp = 0.0;
+            if (llama_decode(pred_ctx, batch) == 0) {
+                for (int j = start_pred; j < n_full - 1; j++) {
+                    const float * lg = llama_get_logits_ith(pred_ctx, j);
+                    double lz = log_sum_exp(lg, nv);
+                    total_lp += static_cast<double>(lg[full[j + 1]]) - lz;
+                }
+            }
+            llama_batch_free(batch);
+        }
+
+        scores[c] = total_lp;
+    }
+
+    return scores;
+}
+
 } // namespace
 
 int main(int argc, char ** argv) {
@@ -266,6 +563,7 @@ int main(int argc, char ** argv) {
         fprintf(stderr, "error: failed to load phonetic table '%s'\n", table_path.c_str());
         return 1;
     }
+    AssocMap assoc = load_assoc_map(table_path);
     std::unordered_map<std::string, int> syl_vocab;
     if (!load_int_map(vocab_path, syl_vocab)) {
         fprintf(stderr, "error: failed to load syl_vocab '%s'\n", vocab_path.c_str());
@@ -305,7 +603,7 @@ int main(int argc, char ** argv) {
         } else {
             pred_vocab = llama_model_get_vocab(pred_model);
             llama_context_params cp = llama_context_default_params();
-            cp.n_ctx = 64; cp.n_batch = 64;
+            cp.n_ctx = 96; cp.n_batch = 96; cp.n_seq_max = 2;
             pred_ctx = llama_init_from_model(pred_model, cp);
             fprintf(stderr, "slothd_slothe: predictor loaded (%s)\n", predictor_path.c_str());
         }
@@ -499,18 +797,206 @@ int main(int argc, char ** argv) {
             if (n_alternatives > 8) {
                 n_alternatives = 8;
             }
-            // "context" is accepted for protocol compatibility but ignored:
-            // the deployed GGUF has char_hints=FALSE, so the encoder cannot
-            // consume preceding text. (Known gap vs the 11.6M hinted ONNX.)
-            (void) req;
+            std::string left_ctx = req.value("context", std::string());
+            std::string right_ctx = req.value("right_context", std::string());
+            bool want_candidates = req.value("candidates", false);
 
             const int T = (int) syllables.size();
+
+            std::vector<bool> is_toneless(T, false);
+            if (req.contains("toneless") && req["toneless"].is_array()) {
+                for (const auto & v : req["toneless"]) {
+                    if (v.is_number_integer()) {
+                        int idx = v.get<int>();
+                        if (idx >= 0 && idx < T) {
+                            is_toneless[idx] = true;
+                        }
+                    }
+                }
+            }
+
+            std::unordered_map<int, std::string> hints;
+            if (req.contains("hints") && req["hints"].is_object()) {
+                for (auto it = req["hints"].begin(); it != req["hints"].end(); ++it) {
+                    if (!it.value().is_string()) continue;
+                    try {
+                        int idx = std::stoi(it.key());
+                        if (idx >= 0 && idx < T) {
+                            hints[idx] = it.value().get<std::string>();
+                        }
+                    } catch (const std::exception &) {
+                    }
+                }
+            }
 
             // syl_ids[i] = syl_vocab.get(syllable, 1)  (1 == <unk>)
             std::vector<int32_t> syl_ids(T);
             for (int i = 0; i < T; i++) {
                 auto it = syl_vocab.find(syllables[i]);
                 syl_ids[i] = (int32_t)(it == syl_vocab.end() ? 1 : it->second);
+            }
+
+            // Helper to get neighbor top-1 chars from current syl_ids (only
+            // computed lazily if we have unknown syllables or <=2 toneless).
+            bool has_unknown_or_toneless = false;
+            int n_toneless_init = 0;
+            for (int i = 0; i < T; i++) {
+                if (table.tonal.find(syllables[i]) == table.tonal.end()) {
+                    has_unknown_or_toneless = true;
+                }
+                if (is_toneless[i]) n_toneless_init++;
+            }
+            if (n_toneless_init >= 1 && n_toneless_init <= 2) {
+                has_unknown_or_toneless = true;
+            }
+            std::vector<std::string> base_top1(T);
+            if (has_unknown_or_toneless && !assoc.empty()) {
+                std::vector<float> base_logits((size_t) T * n_char);
+                slothe_logits(model, syl_ids.data(), T, base_logits.data());
+                std::vector<std::string> scratch;
+                for (int i = 0; i < T; i++) {
+                    const auto & cands = syllable_candidates(table, syllables[i], scratch, is_toneless[i]);
+                    const float * row = &base_logits[(size_t) i * n_char];
+                    float best_l = -1e30f;
+                    for (const auto & ch : cands) {
+                        auto cit = char2id.find(ch);
+                        if (cit != char2id.end() && row[cit->second] > best_l) {
+                            best_l = row[cit->second];
+                            base_top1[i] = ch;
+                        }
+                    }
+                }
+            }
+
+            // DL-1 typo repair for impossible syllables (e.g. key-slip typo
+            // with tone, or lone initial consonant with anyTone).
+            static const char *const kAllTones[] = {"", "ˊ", "ˇ", "ˋ", "˙"};
+            for (int i = 0; i < T; i++) {
+                if (table.tonal.find(syllables[i]) != table.tonal.end()) {
+                    continue;
+                }
+                std::vector<std::string> base_syms;
+                std::string tone;
+                for (const auto & ch : utf8_chars(syllables[i])) {
+                    if (is_tone_mark(ch)) tone += ch;
+                    else base_syms.push_back(ch);
+                }
+                if (base_syms.size() < 2) continue;
+
+                struct FixCand {
+                    std::string syl;
+                    int32_t sid;
+                    int base_len;
+                    const std::vector<std::string> * chars;
+                };
+                std::vector<FixCand> fixes;
+                for (const auto & [b, _] : table.toneless) {
+                    std::vector<std::string> b_syms = utf8_chars(b);
+                    if (!dl_distance_le1(b_syms, base_syms)) continue;
+                    if (!is_toneless[i]) {
+                        std::string cand = b + tone;
+                        auto tit = table.tonal.find(cand);
+                        auto vit = syl_vocab.find(cand);
+                        if (tit != table.tonal.end() && vit != syl_vocab.end()) {
+                            fixes.push_back({cand, (int32_t) vit->second,
+                                             (int) b_syms.size(), &tit->second});
+                        }
+                    } else {
+                        for (const char * tmark : kAllTones) {
+                            std::string cand = b + tmark;
+                            auto tit = table.tonal.find(cand);
+                            auto vit = syl_vocab.find(cand);
+                            if (tit != table.tonal.end() && vit != syl_vocab.end()) {
+                                fixes.push_back({cand, (int32_t) vit->second,
+                                                 (int) b_syms.size(), &tit->second});
+                            }
+                        }
+                    }
+                }
+                if (!fixes.empty()) {
+                    std::vector<float> tmp_logits((size_t) T * n_char);
+                    int best_j = -1;
+                    float best_score = -1e30f;
+                    const int typed_len = (int) base_syms.size();
+                    const std::string left_ch = (i > 0) ? base_top1[i - 1] : "";
+                    const std::string right_ch = (i + 1 < T) ? base_top1[i + 1] : "";
+                    for (int j = 0; j < (int) fixes.size(); j++) {
+                        syl_ids[i] = fixes[j].sid;
+                        slothe_logits(model, syl_ids.data(), T, tmp_logits.data());
+                        const float * row = &tmp_logits[(size_t) i * n_char];
+                        bool has_char = false;
+                        float mx = max_log_prob_with_assoc(
+                            row, n_char, *fixes[j].chars, char2id, assoc,
+                            left_ch, right_ch, has_char);
+                        if (!has_char) continue;
+                        float score = mx + 1.5f * (float)(fixes[j].base_len - typed_len);
+                        if (score > best_score) {
+                            best_score = score;
+                            best_j = j;
+                        }
+                    }
+                    if (best_j >= 0) {
+                        syllables[i] = fixes[best_j].syl;
+                        syl_ids[i] = fixes[best_j].sid;
+                        is_toneless[i] = false;
+                    } else {
+                        auto it = syl_vocab.find(syllables[i]);
+                        syl_ids[i] = (int32_t)(it == syl_vocab.end() ? 1 : it->second);
+                    }
+                }
+            }
+
+            // Dropped-tone recovery: for <=2 anyTone positions per run, probe
+            // valid tone IDs of that base using log_softmax + assoc bigram
+            // context. For >=3 anyTone positions, fall back to table.toneless.
+            int n_toneless = 0;
+            for (bool tl : is_toneless) {
+                if (tl) n_toneless++;
+            }
+            if (n_toneless >= 1 && n_toneless <= 2) {
+                std::vector<float> tmp_logits((size_t) T * n_char);
+                for (int i = 0; i < T; i++) {
+                    if (!is_toneless[i]) continue;
+                    std::string base = strip_tones(syllables[i]);
+                    struct ToneCand {
+                        std::string syl;
+                        int32_t sid;
+                        const std::vector<std::string> * chars;
+                    };
+                    std::vector<ToneCand> cands;
+                    for (const char * tmark : kAllTones) {
+                        std::string cand = base + tmark;
+                        auto tit = table.tonal.find(cand);
+                        auto vit = syl_vocab.find(cand);
+                        if (tit != table.tonal.end() && vit != syl_vocab.end()) {
+                            cands.push_back({cand, (int32_t) vit->second, &tit->second});
+                        }
+                    }
+                    if (cands.size() >= 2) {
+                        int best_j = -1;
+                        float best_score = -1e30f;
+                        const std::string left_ch = (i > 0) ? base_top1[i - 1] : "";
+                        const std::string right_ch = (i + 1 < T) ? base_top1[i + 1] : "";
+                        for (int j = 0; j < (int) cands.size(); j++) {
+                            syl_ids[i] = cands[j].sid;
+                            slothe_logits(model, syl_ids.data(), T, tmp_logits.data());
+                            const float * row = &tmp_logits[(size_t) i * n_char];
+                            bool has_char = false;
+                            float mx = max_log_prob_with_assoc(
+                                row, n_char, *cands[j].chars, char2id, assoc,
+                                left_ch, right_ch, has_char);
+                            if (has_char && mx > best_score) {
+                                best_score = mx;
+                                best_j = j;
+                            }
+                        }
+                        if (best_j >= 0) {
+                            syllables[i] = cands[best_j].syl;
+                            syl_ids[i] = cands[best_j].sid;
+                            is_toneless[i] = false;
+                        }
+                    }
+                }
             }
 
             // encoder forward
@@ -528,7 +1014,8 @@ int main(int argc, char ** argv) {
             std::vector<std::string> literal_scratch;
             for (int i = 0; i < T; i++) {
                 const std::vector<std::string> & cands =
-                    syllable_candidates(table, syllables[i], literal_scratch);
+                    syllable_candidates(table, syllables[i], literal_scratch,
+                                        is_toneless[i]);
                 const float * row = &logits[(size_t) i * n_char];
                 std::vector<std::pair<float, std::string>> scored;
                 for (const auto & ch : cands) {
@@ -562,8 +1049,19 @@ int main(int argc, char ** argv) {
                 }
             }
 
-            // Primary (greedy) sentence: top-1 at every position.
+            // Primary (greedy) sentence: top-1 at every position, clamped by hints.
+            std::vector<bool> fixed(T, false);
             std::vector<size_t> pick(T, 0);
+            for (const auto & [idx, ch] : hints) {
+                for (size_t k = 0; k < ranked[idx].chars.size(); k++) {
+                    if (ranked[idx].chars[k] == ch) {
+                        pick[idx] = k;
+                        fixed[idx] = true;
+                        break;
+                    }
+                }
+            }
+
             auto join_pick = [&](const std::vector<size_t> & sel) {
                 std::string s;
                 for (int i = 0; i < T; i++) {
@@ -572,31 +1070,123 @@ int main(int argc, char ** argv) {
                 return s;
             };
 
-            std::vector<std::string> sentences;
-            sentences.push_back(join_pick(pick));
-
-            if (n_alternatives > 1) {
-                // Positions that actually have a 2nd candidate, ranked by how
-                // close their top-1 and top-2 logits are (smallest margin =
-                // most likely to be wrong = flip first). Simple single-flip
-                // n-best: cheap, deterministic, and dedup keeps it honest.
-                std::vector<std::pair<float, int>> margins;
-                for (int i = 0; i < T; i++) {
-                    if (ranked[i].chars.size() >= 2) {
-                        margins.emplace_back(ranked[i].vals[0] - ranked[i].vals[1], i);
+            // Unfixed positions with >= 2 candidates, ranked by smallest logit margin.
+            constexpr float kMarginThreshold = 1.5f;
+            std::vector<std::pair<float, int>> margins;
+            bool has_tight_margin = false;
+            for (int i = 0; i < T; i++) {
+                if (!fixed[i] && ranked[i].chars.size() >= 2) {
+                    float m = ranked[i].vals[0] - ranked[i].vals[1];
+                    margins.emplace_back(m, i);
+                    if (m < kMarginThreshold) {
+                        has_tight_margin = true;
                     }
                 }
-                std::stable_sort(margins.begin(), margins.end(),
-                                 [](const std::pair<float, int> & a,
-                                    const std::pair<float, int> & b) {
-                                     return a.first < b.first;
-                                 });
+            }
+            std::stable_sort(margins.begin(), margins.end(),
+                             [](const std::pair<float, int> & a,
+                                const std::pair<float, int> & b) {
+                                 return a.first < b.first;
+                             });
+
+            std::vector<size_t> best_pick = pick;
+            std::vector<std::string> sentences;
+
+            const bool is_hinted = !hints.empty();
+            const bool should_rerank = (pred_ctx != nullptr) && is_hinted &&
+                                       !margins.empty();
+
+            if (should_rerank) {
+                const size_t max_rerank = is_hinted ? 8 : 4;
+                const double pred_weight = is_hinted ? 0.85 : 0.20;
+                std::vector<std::vector<size_t>> cand_sels;
+                std::vector<std::string> cand_strs;
+                auto try_add = [&](const std::vector<size_t> & sel) {
+                    if (cand_sels.size() >= max_rerank) return;
+                    std::string s = join_pick(sel);
+                    if (std::find(cand_strs.begin(), cand_strs.end(), s) == cand_strs.end()) {
+                        cand_sels.push_back(sel);
+                        cand_strs.push_back(std::move(s));
+                    }
+                };
+
+                try_add(pick);
+                // Single flips on the lowest-margin unfixed positions.
+                for (size_t j = 0; j < margins.size() && j < 5 && cand_sels.size() < max_rerank; j++) {
+                    std::vector<size_t> alt = pick;
+                    alt[margins[j].second] = 1;
+                    try_add(alt);
+                }
+                // Pair flips on the top 3 lowest-margin unfixed positions.
+                const size_t n_pair = std::min<size_t>(margins.size(), 3);
+                for (size_t a = 0; a < n_pair && cand_sels.size() < max_rerank; a++) {
+                    for (size_t b = a + 1; b < n_pair && cand_sels.size() < max_rerank; b++) {
+                        std::vector<size_t> alt = pick;
+                        alt[margins[a].second] = 1;
+                        alt[margins[b].second] = 1;
+                        try_add(alt);
+                    }
+                }
+                // 3rd-best flip on the tightest positions if budget remains.
+                for (size_t j = 0; j < margins.size() && j < 2 && cand_sels.size() < max_rerank; j++) {
+                    int pos = margins[j].second;
+                    if (ranked[pos].chars.size() >= 3) {
+                        std::vector<size_t> alt = pick;
+                        alt[pos] = 2;
+                        try_add(alt);
+                    }
+                }
+
+                if (cand_strs.size() > 1) {
+                    // Precompute slothe log-softmax per position.
+                    std::vector<std::vector<double>> slothe_lp(T);
+                    for (int i = 0; i < T; i++) {
+                        const auto & v = ranked[i].vals;
+                        slothe_lp[i].resize(v.size(), 0.0);
+                        if (v.size() > 1) {
+                            double lz = log_sum_exp(v.data(), (int) v.size());
+                            for (size_t k = 0; k < v.size(); k++) {
+                                slothe_lp[i][k] = static_cast<double>(v[k]) - lz;
+                            }
+                        }
+                    }
+
+                    std::vector<double> pred_lp = score_candidates_with_predictor(
+                        pred_ctx, pred_vocab, left_ctx, right_ctx, cand_strs);
+
+                    std::vector<std::pair<double, size_t>> total_scores;
+                    total_scores.reserve(cand_sels.size());
+                    for (size_t c = 0; c < cand_sels.size(); c++) {
+                        double s_lp = 0.0;
+                        for (int i = 0; i < T; i++) {
+                            s_lp += slothe_lp[i][cand_sels[c][i]];
+                        }
+                        total_scores.emplace_back(s_lp + pred_weight * pred_lp[c], c);
+                    }
+                    std::stable_sort(total_scores.begin(), total_scores.end(),
+                                     [](const std::pair<double, size_t> & a,
+                                        const std::pair<double, size_t> & b) {
+                                         return a.first > b.first;
+                                     });
+                    best_pick = cand_sels[total_scores[0].second];
+                    for (const auto & ts : total_scores) {
+                        if ((int) sentences.size() >= n_alternatives) break;
+                        sentences.push_back(cand_strs[ts.second]);
+                    }
+                }
+            }
+
+            if (sentences.empty()) {
+                sentences.push_back(join_pick(best_pick));
+            }
+
+            if (n_alternatives > 1 && (int) sentences.size() < n_alternatives) {
                 for (const auto & mp : margins) {
                     if ((int) sentences.size() >= n_alternatives) {
                         break;
                     }
-                    std::vector<size_t> alt = pick;
-                    alt[mp.second] = 1; // flip that one position to 2nd best
+                    std::vector<size_t> alt = best_pick;
+                    alt[mp.second] = (best_pick[mp.second] == 0) ? 1 : 0;
                     std::string s = join_pick(alt);
                     if (std::find(sentences.begin(), sentences.end(), s) ==
                         sentences.end()) {
@@ -607,6 +1197,20 @@ int main(int argc, char ** argv) {
 
             json resp;
             resp["sentences"] = sentences;
+            if (want_candidates) {
+                json cands_json = json::array();
+                for (int i = 0; i < T; i++) {
+                    json pos_cands = json::array();
+                    pos_cands.push_back(ranked[i].chars[best_pick[i]]);
+                    for (size_t k = 0; k < ranked[i].chars.size(); k++) {
+                        if (k != best_pick[i]) {
+                            pos_cands.push_back(ranked[i].chars[k]);
+                        }
+                    }
+                    cands_json.push_back(std::move(pos_cands));
+                }
+                resp["candidates"] = std::move(cands_json);
+            }
             resp_str = resp.dump();
         } catch (const std::exception & e) {
             json resp;

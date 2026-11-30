@@ -1,0 +1,164 @@
+# Deep Comparative Benchmark dataset: Gboard (Waydroid) vs Sloth IME (160 cases)
+# Keeps all 80 verified cases from eval/zh_en_mix_keystrokes.tsv (pure_zh -> pure_zh_easy)
+# and adds 80 new cases across pure_zh_hard, alnum, punct_mix, typo_zh, and expanded mixed categories.
+# Columns: id	category	keys	expected	english_tokens	note
+Z01	pure_zh_easy	rup wu0 wu0 fu4cp3cl3	今天天氣很好	-	standard pure Zhuyin control
+Z02	pure_zh_easy	ji3y94ru8 xu3t z04	我在家裡吃飯	-	standard pure Zhuyin control
+Z03	pure_zh_easy	fu/3jp4su3rul4gp6ak7au/6y4	請問你叫什麼名字	-	neutral tone + polite question
+Z04	pure_zh_easy	5k4w962u04sl32k7nj42j4cp3dj94	這台電腦的速度很快	-	contains 電腦 (2u0sl3) and 速度
+Z05	pure_zh_easy	up jo4g6ru0 1j4e.4nji3u3vu0 cjo6ru8 	因為時間不夠所以先回家	-	contains 因為 (up j6) and 時間
+Z06	pure_zh_easy	ji3ap7au/6wu0 u fu3fm4ck d8 zo 	我們明天一起去喝咖啡	-	conversational pure Zhuyin
+Z07	pure_zh_easy	fu/31; ji3ru03t865k4zp41l4el4	請幫我檢查這份報告	-	work pure Zhuyin
+Z08	pure_zh_easy	5j4up gj bj4z835p 2k7cp3cl3m/4	注音輸入法真的很好用	-	tricky upgj (音輸) prefix
+Z09	pure_zh_easy	5k4ek7jp4wu6u.32u03djp4s06	這個問題有點困難	-	common conversational
+Z10	pure_zh_easy	5. ai4ji3vu;3fm4q86g0 d04c93	週末我想去爬山看海	-	weekend pure Zhuyin
+E01	pure_en	hello world	hello world	hello,world	classic 2-word greeting
+E02	pure_en	good morning	good morning	good,morning	common 2-word greeting
+E03	pure_en	thank you	thank you	thank,you	common 2-word thanks
+E04	pure_en	happy birthday	happy birthday	happy,birthday	common 2-word wish
+E05	pure_en	see you tomorrow	see you tomorrow	see,you,tomorrow	3-word farewell
+E06	pure_en	machine learning	machine learning	machine,learning	2-word tech phrase
+E07	pure_en	open source	open source	open,source	2-word tech phrase
+E08	pure_en	artificial intelligence	artificial intelligence	artificial,intelligence	2-word long phrase
+M01	mid_tech	ji3y94m/4pythonvu,3t/6g4	我在用Python寫程式	Python	mid-sentence language
+M02	mid_tech	ji3m/4dockerql3linux	我用Docker跑Linux	Docker,Linux	two tech terms
+M03	mid_tech	5k4ek7reactcp3cl3m/4	這個React很好用	React	mid-sentence framework
+M04	mid_tech	1; ji3t86u vu84google	幫我查一下Google	Google	mid-sentence brand
+M05	mid_tech	rup wu0 ul4d9 github	今天要開GitHub	GitHub	mid-sentence platform
+M06	mid_tech	fu/3jp4ji3ul4m/4claude	請問我要用Claude	Claude	mid-sentence AI name
+M07	mid_tech	ji3e; a93xk7vup iphone	我剛買了新iPhone	iPhone	mid-sentence product
+M08	mid_tech	j03g;4d04netflix2u04u/3	晚上看Netflix電影	Netflix	mid-sentence streaming
+M09	mid_tech	5k4ek7vscodecp3dj94	這個VSCode很快	VSCode	mid-sentence editor
+M10	mid_tech	fu/3d04slackvmp4vu6	請看Slack訊息	Slack	mid-sentence app
+M11	mid_tech	rup wu0 ul4d9 zoomcjo4u4	今天要開Zoom會議	Zoom	mid-sentence app
+M12	mid_tech	ji3y94m/4notionvu,31u3ru4	我在用Notion寫筆記	Notion	mid-sentence app
+C01	mid_common	vu84j3u.3meetingul4d9 	下午有meeting要開	meeting	common office loanword
+C02	mid_common	fu/3ru4emaileo3ji3	請寄email給我	email	common communication word
+C03	mid_common	ji3vu;3a931o coffee	我想買杯coffee	coffee	common beverage word
+C04	mid_common	ji3ap7teamcp3fu;6	我們team很強	team	common workplace word
+C05	mid_common	5k4ek7deadlinecp3e03	這個deadline很趕	deadline	common schedule word
+C06	mid_common	fu/31; a;6reviewt/6g4a83	請幫忙review程式碼	review	common dev/work word
+C07	mid_common	5k4ek7projectcp3u.3fm 	這個project很有趣	project	common work word
+C08	mid_common	ji3cj06ao6vu,3report	我還沒寫report	report	common work word
+C09	mid_common	vu845. schedulecp3a03	下週schedule很滿	schedule	common planning word
+C10	mid_common	5k4ek7weekendul4ru8 10 	這個weekend要加班	weekend	common time word
+C11	mid_common	fu/3ru42k6updatevu4wj/3	請記得update系統	update	common action word
+C12	mid_common	1; ji3checku vu84y xul4	幫我check一下資料	check	common action word
+A01	acronym	5k4ek7apicp3cl3m/4	這個API很好用	API	3-letter tech acronym
+A02	acronym	5k4w96cpucp3dj94	這台CPU很快	CPU	3-letter hardware acronym
+A03	acronym	ji32k7gpucp3fu;6	我的GPU很強	GPU	3-letter hardware acronym
+A04	acronym	fu/3jp4pdfy94s83xu3	請問PDF在哪裡	PDF	3-letter file acronym
+A05	acronym	ji3g. 2l4hr2k7vup4	我收到HR的信	HR	2-letter role acronym
+A06	acronym	e; e; jp4eji4pmxk7	剛剛問過PM了	PM	2-letter role acronym
+A07	acronym	fu/3jp4aicl3m/4a87	請問AI好用嗎	AI	2-letter tech acronym
+A08	acronym	fu/31; a;6d04pr	請幫忙看PR	PR	2-letter dev acronym
+A09	acronym	5k4ek7uicp3qul4xu;4	這個UI很漂亮	UI	2-letter design acronym
+A10	acronym	xu06g;4vpny94hk4g4	連上VPN再測試	VPN	3-letter network acronym
+P01	multi_en	rup su06u.3world cup1u3n94	今年有world cup比賽	world,cup	2-word sports event
+P02	multi_en	fu/3z8 u ek7pull request	請發一個pull request	pull,request	2-word git term
+P03	multi_en	ji3y94vm,6machine learning	我在學machine learning	machine,learning	2-word AI term
+P04	multi_en	283d9 google map2l3c;6	打開google map導航	google,map	2-word app name
+P05	multi_en	5k4g4open source5j0 04	這是open source專案	open,source	2-word dev term
+P06	multi_en	vu84j3ul4yji4code review	下午要做code review	code,review	2-word dev practice
+P07	multi_en	ji3vu;3u06ru.4deep learning	我想研究deep learning	deep,learning	2-word AI term
+P08	multi_en	w8 2945k7apple watch	他戴著apple watch	apple,watch	2-word product name
+I01	initial_en	pythoncp3cl3m/4	Python很好用	Python	initial tech language
+I02	initial_en	dockerql3fu3x96xk7	Docker跑起來了	Docker	initial tech tool
+I03	initial_en	meetinge932l4au/6wu0 	Meeting改到明天	Meeting	initial common noun
+I04	initial_en	emailji3u3ru/ ru4xk7	Email我已經寄了	Email	initial common noun
+I05	initial_en	revieweji4xk7y94ck61u/4	Review過了再合併	Review	initial dev verb
+I06	initial_en	deadlineg4vu845. j3	Deadline是下週五	Deadline	initial common noun
+I07	initial_en	linuxvu4wj/3cp3jp32u/4	Linux系統很穩定	Linux	initial OS name
+I08	initial_en	claude1; ji3vu,3t/6g4	Claude幫我寫程式	Claude	initial AI name
+B01	ambiguous	5k4ek7bugcp3284	這個bug很大	bug	b=ㄖ u=ㄧ g=ㄕ
+B02	ambiguous	1; ji3t86u vu84log	幫我查一下log	log	l=ㄠ o=ㄟ g=ㄕ
+B03	ambiguous	5k4ek7appcp3cl3m/4	這個app很好用	app	a=ㄇ p=ㄣ
+B04	ambiguous	ji3m/4gitej03xu3t/6g4	我用git管理程式	git	g=ㄕ i=ㄛ t=ㄔ
+B05	ambiguous	ji3m/4macvu,3t/6g4	我用Mac寫程式	Mac	m=ㄩ a=ㄇ c=ㄏ
+B06	ambiguous	5k4u;4oka87	這樣OK嗎	OK	o=ㄟ k=ㄜ
+B07	ambiguous	vu0 g45k7rund04d04	先試著run看看	run	r=ㄐ u=ㄧ n=ㄙ
+B08	ambiguous	ji3ul4fm428 bus	我要去搭bus	bus	b=ㄖ u=ㄧ s=ㄋ
+B09	ambiguous	su3vu0 go187	你先go吧	go	g=ㄕ o=ㄟ
+B10	ambiguous	5k4ek7do1j42l4	這個do不到	do	d=ㄎ o=ㄟ
+B11	ambiguous	ep 284ru8 gji hi	跟大家說hi	hi	h=ㄘ i=ㄛ
+B12	ambiguous	5k4w96carcp3ejo4	這台car很貴	car	c=ㄏ a=ㄇ r=ㄐ
+ZH01	pure_zh_hard	ji3ap7au/6wu0 y94wl3xjp45k4ek7jp4wu6	我們明天再討論這個問題	-	再 vs 在 homophone
+ZH02	pure_zh_hard	w8 vu04y945/4y94104ej/ g4vu,31l4el4	他現在正在辦公室寫報告	-	在 vs 再 homophone
+ZH03	pure_zh_hard	5k4ru04g4fu/6yji42k7zo t;6gjp4xu4	這件事情做得非常順利	-	做得 vs 做的
+ZH04	pure_zh_hard	w8 2k71ul3vu04u3ru/ tl m,4u3fu06xk7	他的表現已經超越以前了	-	已 vs 以 homophone
+ZH05	pure_zh_hard	up jo4m4nj041j4yj6nji3u3u/ e9 u06c.4	因為預算不足所以應該延後	-	因 vs 應 homophone
+ZH06	pure_zh_hard	ji3ap71u4vm fm06xu45/ fm u/ u.32k7fm06xu4	我們必須全力爭取應有的權利	-	全力 vs 權利
+ZH07	pure_zh_hard	5k4ek7gj4vm,6ej/ g4y94ej/ g4g;4cp3u.3m/4	這個數學公式在公事上很有用	-	公式 vs 公事
+ZH08	pure_zh_hard	w96ru 2u042k7ej/ t/6g ao3wu0 2. cp3a;6	台積電的工程師每天都很忙	-	Taiwan proper noun 台積電
+ZH09	pure_zh_hard	ji3yl3g;428 ru,6mp4hj/6w961o3fm4vup 5j6	我早上搭捷運從台北去新竹	-	Taiwan proper nouns 捷運/台北
+ZH10	pure_zh_hard	yji4el wu,32l4el vm/653vm ul4xu;3ek7vul3g6	坐高鐵到高雄只需要兩個小時	-	Taiwan proper nouns 高鐵/高雄
+ZH11	pure_zh_hard	5k4ru8 h0 wu/ 2k7xj3b.4z04ep su.6b.4au042. cp3cl3t 	這家餐廳的滷肉飯跟牛肉麵都很好吃	-	Taiwanese food long sentence
+ZH12	pure_zh_hard	njo b06j94au04vu845j4284m3204ji3ap7c96g45jp3g62l4286	雖然外面下著大雨但我們還是準時到達	-	long multi-clause 17 chars
+ZH13	pure_zh_hard	fu/31835k4zp4y xul4tj/6vup 5/3xu3c.4y94ru4eo3dk4cj4	請把這份資料重新整理後再寄給客戶	-	重新/再寄 long sentence
+ZH14	pure_zh_hard	284ru8 u fu3sj3xu4h96s/61835k4ek75j0 04gjp4xu4j06t/6	大家一起努力才能把這個專案順利完成	-	long sentence 17 chars
+ZH15	pure_zh_hard	bj6eji3au/6wu0 wu0 fu41j4hji4ji3ap7ru.4fm4u;6au/6g0 y.3y.3	如果明天天氣不錯我們就去陽明山走走	-	Taiwan place name 陽明山
+ZH16	pure_zh_hard	5k4ek7vu4wj/32k7jp32u/42j41u3u3fu06el tj cp32ji 	這個系統的穩定度比以前高出很多	-	system stability 15 chars
+ZH17	pure_zh_hard	w8 rm,62u/4vu0 j06t/6g.31u0 2k7ej/ yji4y94fm4t j03h0 	他決定先完成手邊的工作再去吃晚餐	-	再 vs 在 clause
+ZH18	pure_zh_hard	5k41p3gj 2k7so4bj/6vu,32k7fu03vu03u42j/3zo t;6wjo ru04	這本書的內容寫得淺顯易懂非常推薦	-	寫得 vs 寫的 16 chars
+ZH19	pure_zh_hard	w961o3tk 504zj4rup4u.3cp32ji 5j4au/62k7u,4g4c04vul3t 	台北車站附近有很多著名的夜市和小吃	-	台北車站/夜市
+ZH20	pure_zh_hard	ji3ap7u/ e9 yjp 5j/4ao3ek7bp62k7vu;3z83m3vm03yk6	我們應該尊重每個人的想法與選擇	-	應該/每個
+E09	pure_en	software engineering	software engineering	software,engineering	2-word tech discipline
+E10	pure_en	cloud computing	cloud computing	cloud,computing	2-word tech term
+M13	mid_tech	ji3ap7m/4kubernetes1j4gj3zj6al6	我們用Kubernetes部署服務	Kubernetes	mid-sentence infra tool
+M14	mid_tech	fu/3m/4terraformru04xu4cj06ru/3	請用Terraform建立環境	Terraform	mid-sentence IaC tool
+M15	mid_tech	gk4ru4g y94figmacj84ek4au04	設計師在Figma畫介面	Figma	mid-sentence design tool
+M16	mid_tech	5k4ek75j0 04m/4typescriptd9 z8 	這個專案用TypeScript開發	TypeScript	mid-sentence language
+C13	mid_common	ru42k6183y xul4backupfu3x96	記得把資料backup起來	backup	common tech/office verb
+C14	mid_common	ji3ap7u fu3fm4t lunch187	我們一起去吃lunch吧	lunch	common daily noun
+C15	mid_common	w8 rup wu0 y94officeru8 10 	他今天在office加班	office	common workplace noun
+C16	mid_common	fu/31; ji3e93u vu84slide	請幫我改一下slide	slide	common presentation noun
+A11	acronym	ji3y94pttd042l45k4qu0 jp65; 	我在PTT看到這篇文章	PTT	Taiwan forum acronym
+A12	acronym	fu/31; ji3ru03t865k42j04sqlm3z83	請幫我檢查這段SQL語法	SQL	database acronym
+A13	acronym	ji3m/4sshxu06g;4n4zj6fu4	我用SSH連上伺服器	SSH	network acronym
+A14	acronym	fu/3jp45k4ek7oka87	請問這個OK嗎	OK	2-letter common acronym
+P09	multi_en	fu/31j3g;4unit testy942u rul 	請補上unit test再提交	unit,test	2-word dev term
+P10	multi_en	ji31u3rul3vu cj0 dark mode	我比較喜歡dark mode	dark,mode	2-word UI term
+P11	multi_en	w8 g4u jo4full stackej/ t/6g 	他是一位full stack工程師	full,stack	2-word role term
+P12	multi_en	5k4ek7dj; ru845 m06hot reload	這個框架支援hot reload	hot,reload	2-word dev feature
+I09	initial_en	reactvu,3fu3x96cp3gjp4g.3	React寫起來很順手	React	initial framework
+I10	initial_en	kubernetesgk42u/4u.32u03zj6y86	Kubernetes設定有點複雜	Kubernetes	initial infra tool
+B13	ambiguous	b;4ji3seeu vu84ru,6eji3	讓我see一下結果	see	s=ㄋ e=ㄍ
+B14	ambiguous	fu/3ru4eo3meru.4cl3	請寄給me就好	me	m=ㄩ e=ㄍ
+B15	ambiguous	5k4ru.4g4is2k7jp4wu6	這就是is的問題	is	i=ㄛ s=ㄋ
+B16	ambiguous	e; e; hegji ao6jp4wu6	剛剛he說沒問題	he	h=ㄘ e=ㄍ
+N01	alnum	5 m06h2641u0 a83ek6g4	支援h264編碼格式	h264	letter+digits codec
+N02	alnum	ji3m/4ipv6xu06vu04hk4g4	我用ipv6連線測試	ipv6	letters+single digit
+N03	alnum	5k4g4b2bg; u,4ai6g4	這是b2b商業模式	b2b	letter-digit-letter
+N04	alnum	ji3ap7hk4g4gpt42k7vul4eji3	我們測試gpt4的效果	gpt4	letters+digit
+N05	alnum	fu/3e/4vup 2l4v2.41031p3	請更新到v2.4版本	v2.4	alnum with dot
+N06	alnum	183up m,45j03t/6mp3ek6g4	把音樂轉成mp3格式	mp3	audio format alnum
+N07	alnum	m4ru42026su065/4g4g;4vu04	預計2026年正式上線	2026	year digits + CJK
+N08	alnum	w8 cj04xk7vup 2k7iphone16	他換了新的iPhone16	iPhone16	brand+digits
+N09	alnum	ji3fm47-11a93d8 zo 	我去7-11買咖啡	7-11	digits with hyphen
+N10	alnum	n4zj6fu45 m06http2vu,62u/4	伺服器支援HTTP2協定	HTTP2	acronym+digit
+N11	alnum	5k4wul6vu045 m06usb4tj06gj 	這條線支援usb4傳輸	usb4	letters+digit
+N12	alnum	g.3ru u3ru/ xu06g;45gj;3xj4	手機已經連上5G網路	5G	digit+letter
+X01	punct_mix	ji3wjo ru04python<up jo4cp3dj94>	我推薦Python，因為很快。	Python	fullwidth comma+period around EN
+X02	punct_mix	fu/3jp4apicl3xk7a87?	請問API好了嗎？	API	fullwidth question mark
+X03	punct_mix	hello< world!	Hello, world!	Hello,world	halfwidth comma+bang in EN clause
+X04	punct_mix	5k4ek7prcp35j/4ul4!	這個PR很重要！	PR	fullwidth bang after zh
+X05	punct_mix	fu/3d04log:u.3error>	請看log：有error。	log,error	fullwidth colon+period in zh clause
+X06	punct_mix	expected: su3cl3	Expected: 你好	Expected	halfwidth colon in EN-initial clause
+X07	punct_mix	ji3m/42k7g4python>	我用的是Python。	Python	fullwidth period after EN in zh clause
+X08	punct_mix	vu0 d04readme<y94ql3test!	先看README，再跑test！	README,test	fullwidth comma+bang mixed
+X09	punct_mix	5k4ek7bug(cp3u035j/4)ul4vu. >	這個bug（很嚴重）要修。	bug	fullwidth parens
+X10	punct_mix	fu/3jp4docker\linux2. 5j; xk7a87?	請問Docker、Linux都裝了嗎？	Docker,Linux	fullwidth dunhao between EN
+X11	punct_mix	5j4u4:deadliney94au/6wu0 >	注意：deadline在明天。	deadline	fullwidth colon before EN
+X12	punct_mix	good morning!	Good morning!	Good,morning	halfwidth bang in pure EN
+X13	punct_mix	ji3a93xk7coffee\tea>	我買了Coffee、Tea。	Coffee,Tea	dunhao between EN in zh clause
+X14	punct_mix	5k4g4v2.4<fu/3e/4vup >	這是v2.4，請更新。	v2.4	literal dot in v2.4 + fullwidth comma/period
+T01	typo_zh	rup wuwu0 fu4cp3cl3	今天天氣很好	-	dropped space tone1 on 天
+T02	typo_zh	ji3y94ru8 xut z04	我在家裡吃飯	-	dropped tone3 on 裡
+T03	typo_zh	fu3jp4su3rul4gp6ak7au/6y4	請問你叫什麼名字	-	dropped final / on 請
+T04	typo_zh	up jo4g6ru0 1j4e.	因為時間不夠	-	dropped tone4 on 夠
+T05	typo_zh	5k4ek7jp4wu6u.32u03djps06	這個問題有點困難	-	dropped tone4 on 困
+T06	typo_zh	ji3ap7au6wu0 u fu3fm4	我們明天一起去	-	dropped final / on 明
+T07	typo_zh	fu/31; ji3ru03t81l4el4	請幫我檢查報告	-	dropped tone2 on 查
+T08	typo_zh	5k4w962u0sl3cp3dj94	這台電腦很快	-	dropped tone4 on 電
+T09	typo_zh	w8 ao3wu0 2 ru,6mp4g;410 	他每天搭捷運上班	-	dropped final 8 on 搭
+T10	typo_zh	w961o2k7wu0 fu4cp3bk4	台北的天氣很熱	-	dropped tone3 on 北

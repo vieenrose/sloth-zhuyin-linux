@@ -44,7 +44,22 @@ KEYCODE_MAP = {
     ".": "KEYCODE_PERIOD",
     "/": "KEYCODE_SLASH",
     "-": "KEYCODE_MINUS",
+    "\\": "KEYCODE_BACKSLASH",
+    "'": "KEYCODE_APOSTROPHE",
 }
+
+SHIFT_KEYCODE_MAP = {
+    "<": "KEYCODE_COMMA",
+    ">": "KEYCODE_PERIOD",
+    "?": "KEYCODE_SLASH",
+    "!": "KEYCODE_1",
+    ":": "KEYCODE_SEMICOLON",
+    '"': "KEYCODE_APOSTROPHE",
+    "(": "KEYCODE_9",
+    ")": "KEYCODE_0",
+}
+
+PUNCT_CHARS = set("，。？！：；（）、「」、,.?!:;()\\-")
 
 
 def edit_distance(a: str, b: str) -> int:
@@ -95,16 +110,16 @@ def normalize_cjk_latin(s: str) -> str:
     return s
 
 
-def load_cases(gate_only: bool = False) -> list[dict]:
+def load_cases(tsv_path: str = TSV_PATH, gate_only: bool = False) -> list[dict]:
     cases = []
-    with open(TSV_PATH, encoding="utf-8") as f:
+    with open(tsv_path, encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if not line or line.startswith("#"):
                 continue
             parts = line.split("\t")
             cid, cat, keys, expected, en_toks, note = parts
-            if gate_only and cat != "pure_zh":
+            if gate_only and cat not in ("pure_zh", "pure_zh_easy"):
                 continue
             tokens = [] if en_toks == "-" else [t.strip() for t in en_toks.split(",")]
             cases.append({
@@ -128,17 +143,23 @@ def ensure_sloth_bin():
         subprocess.run(cmd, check=True)
 
 
-def eval_sloth(cases: list[dict]) -> list[dict]:
+def eval_sloth(cases: list[dict], socket_path: str | None = None, nbest: int = 1) -> list[dict]:
     ensure_sloth_bin()
     tsv_lines = "\n".join(
         f"{c['id']}\t{c['category']}\t{c['keys']}\t{c['expected']}" for c in cases
     ) + "\n"
+    env = os.environ.copy()
+    if socket_path:
+        env["SLOTHD_SOCKET"] = socket_path
+    if nbest > 1:
+        env["SLOTHD_NBEST"] = str(nbest)
     p = subprocess.run(
         [SLOTH_BIN, PHONETIC_TABLE],
         input=tsv_lines,
         capture_output=True,
         text=True,
-        timeout=60,
+        env=env,
+        timeout=120,
         check=True,
     )
     by_id = {}
@@ -150,12 +171,15 @@ def eval_sloth(cases: list[dict]) -> list[dict]:
     results = []
     for c in cases:
         obj = by_id.get(c["id"], {"output": "", "latency_ms": 0.0, "tokens": []})
-        results.append({
+        item = {
             "id": c["id"],
             "output": obj["output"],
             "latency_ms": round(obj["latency_ms"], 2),
             "tokens": obj.get("tokens", []),
-        })
+        }
+        if "run_nbest" in obj:
+            item["run_nbest"] = obj["run_nbest"]
+        results.append(item)
     return results
 
 
@@ -207,34 +231,59 @@ def eval_gboard(cases: list[dict]) -> list[dict]:
     clear_xy, input_xy = find_evalbox_coords()
     results = []
     for idx, c in enumerate(cases):
-        # Clear box and focus input
-        subprocess.run(
-            ["adb", "shell", f"input tap {clear_xy[0]} {clear_xy[1]} && input tap {input_xy[0]} {input_xy[1]}"],
-            capture_output=True,
-            timeout=10,
-        )
-        time.sleep(0.15)
-        keycodes = [KEYCODE_MAP[ch] for ch in c["keys"]] + ["KEYCODE_ENTER"]
-        t0 = time.time()
-        # Send in chunks of 20 keycodes to avoid adb shell arg limits / drops
-        for off in range(0, len(keycodes), 20):
-            chunk = keycodes[off : off + 20]
+        for attempt in range(2):
+            # Clear box and focus input
             subprocess.run(
-                ["adb", "shell", "input", "keyevent"] + chunk,
+                ["adb", "shell", f"input tap {clear_xy[0]} {clear_xy[1]} && input tap {input_xy[0]} {input_xy[1]}"],
                 capture_output=True,
-                timeout=15,
+                timeout=10,
             )
-        time.sleep(0.35)
-        dt_ms = (time.time() - t0) * 1000.0
-        text = ""
-        try:
-            root = dump_ui()
-            for node in root.iter("node"):
-                if node.attrib.get("content-desc") == "EVAL_INPUT":
-                    text = node.attrib.get("text", "")
-                    break
-        except ET.ParseError:
+            time.sleep(0.15)
+            # Build sequence of ADB input commands supporting shifted punctuation
+            cmds: list[str] = []
+            buf: list[str] = []
+
+            def flush_buf():
+                nonlocal buf
+                for off in range(0, len(buf), 20):
+                    chunk = " ".join(buf[off : off + 20])
+                    cmds.append(f"input keyevent {chunk}")
+                buf = []
+
+            for ch in c["keys"]:
+                if ch in SHIFT_KEYCODE_MAP:
+                    flush_buf()
+                    cmds.append(f"input keycombination KEYCODE_SHIFT_LEFT {SHIFT_KEYCODE_MAP[ch]}")
+                elif ch in KEYCODE_MAP:
+                    buf.append(KEYCODE_MAP[ch])
+                else:
+                    raise KeyError(f"Unsupported key {ch!r} in {c['id']}")
+            buf.append("KEYCODE_ENTER")
+            flush_buf()
+
+            t0 = time.time()
+            subprocess.run(
+                ["adb", "shell", " && ".join(cmds)],
+                capture_output=True,
+                timeout=25,
+            )
+            time.sleep(0.35)
+            dt_ms = (time.time() - t0) * 1000.0
             text = ""
+            found_input = False
+            try:
+                root = dump_ui()
+                for node in root.iter("node"):
+                    if node.attrib.get("content-desc") == "EVAL_INPUT":
+                        text = node.attrib.get("text", "")
+                        found_input = True
+                        break
+            except ET.ParseError:
+                text = ""
+            if found_input:
+                break
+            print(f"  [Gboard] WARN: EVAL_INPUT missing at {c['id']}, re-focusing EvalBox...", file=sys.stderr)
+            clear_xy, input_xy = find_evalbox_coords()
         text = text.strip()
         results.append({
             "id": c["id"],
@@ -320,7 +369,7 @@ def compute_metrics(cases: list[dict], results: list[dict]) -> dict:
         pred_toks = [t.lower() for t in extract_latin_tokens(pred)]
         pred_orig = extract_latin_tokens(pred)
 
-        if cat == "pure_zh":
+        if cat in ("pure_zh", "pure_zh_easy"):
             pure_zh_total += 1
             if pred_toks:
                 pure_zh_fp += 1
@@ -395,20 +444,58 @@ def compute_metrics(cases: list[dict], results: list[dict]) -> dict:
     }
 
 
+def compute_win_loss_matrix(cases: list[dict], res_a: list[dict], res_b: list[dict]) -> dict:
+    """McNemar-style head-to-head win/loss matrix (norm_exact) between system A and B."""
+    overall = {"both_correct": 0, "a_only": 0, "b_only": 0, "both_wrong": 0}
+    by_cat = {}
+    for c, ra, rb in zip(cases, res_a, res_b):
+        gold = normalize_cjk_latin(c["expected"])
+        ca = normalize_cjk_latin(ra["output"]) == gold
+        cb = normalize_cjk_latin(rb["output"]) == gold
+        cat = c["category"]
+        cd = by_cat.setdefault(cat, {"both_correct": 0, "a_only": 0, "b_only": 0, "both_wrong": 0})
+        if ca and cb:
+            key = "both_correct"
+        elif ca and not cb:
+            key = "a_only"
+        elif cb and not ca:
+            key = "b_only"
+        else:
+            key = "both_wrong"
+        overall[key] += 1
+        cd[key] += 1
+    return {"overall": overall, "by_category": by_cat}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", nargs="?", default="both", choices=["both", "sloth", "gboard"])
-    ap.add_argument("--gate-only", action="store_true", help="Run only pure_zh sanity gate")
+    ap.add_argument("--gate-only", action="store_true", help="Run only pure_zh / pure_zh_easy sanity gate")
+    ap.add_argument("--tsv", default=TSV_PATH, help="Path to keystroke TSV")
+    ap.add_argument("--results", default=RESULTS_PATH, help="Path to output JSON results")
+    ap.add_argument("--sloth-sockets", default="", help="Comma-separated name=socket_path pairs for Sloth models")
+    ap.add_argument("--nbest", type=int, default=1, help="Number of candidates per ZH run (SLOTHD_NBEST)")
     args = ap.parse_args()
 
-    cases = load_cases(gate_only=args.gate_only)
-    out = {"gate_only": args.gate_only, "cases": cases}
+    cases = load_cases(tsv_path=args.tsv, gate_only=args.gate_only)
+    out = {"gate_only": args.gate_only, "tsv": args.tsv, "cases": cases}
 
+    sloth_runs: dict[str, list[dict]] = {}
     if args.mode in ("sloth", "both"):
-        sloth_res = eval_sloth(cases)
-        sloth_sum = compute_metrics(cases, sloth_res)
-        out["sloth"] = {"results": sloth_res, "summary": sloth_sum}
-        print("SLOTH:", json.dumps(sloth_sum, ensure_ascii=False))
+        if args.sloth_sockets:
+            for spec in args.sloth_sockets.split(","):
+                name, sock = spec.split("=", 1)
+                res = eval_sloth(cases, socket_path=sock.strip(), nbest=args.nbest)
+                summ = compute_metrics(cases, res)
+                sloth_runs[name.strip()] = res
+                out[name.strip()] = {"socket": sock.strip(), "results": res, "summary": summ}
+                print(f"SLOTH[{name.strip()}]:", json.dumps(summ, ensure_ascii=False))
+        else:
+            sloth_res = eval_sloth(cases, nbest=args.nbest)
+            sloth_sum = compute_metrics(cases, sloth_res)
+            sloth_runs["sloth"] = sloth_res
+            out["sloth"] = {"results": sloth_res, "summary": sloth_sum}
+            print("SLOTH:", json.dumps(sloth_sum, ensure_ascii=False))
 
     if args.mode in ("gboard", "both"):
         gboard_res = eval_gboard(cases)
@@ -416,10 +503,15 @@ def main():
         out["gboard"] = {"results": gboard_res, "summary": gboard_sum}
         print("GBOARD:", json.dumps(gboard_sum, ensure_ascii=False))
 
+        if sloth_runs:
+            out["win_loss"] = {}
+            for name, res in sloth_runs.items():
+                out["win_loss"][f"{name}_vs_gboard"] = compute_win_loss_matrix(cases, res, gboard_res)
+
     if not args.gate_only:
-        with open(RESULTS_PATH, "w", encoding="utf-8") as f:
+        with open(args.results, "w", encoding="utf-8") as f:
             json.dump(out, f, ensure_ascii=False, indent=2)
-        print(f"Saved results to {RESULTS_PATH}")
+        print(f"Saved results to {args.results}")
 
 
 if __name__ == "__main__":

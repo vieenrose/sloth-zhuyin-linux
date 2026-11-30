@@ -12,6 +12,7 @@
 // interaction. This file only decodes fcitx keys, runs the async decode
 // workers, and paints. No libchewing.
 #include "eim.h"
+#include "casing.h"
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
@@ -385,33 +386,52 @@ void ChewingEngine::scheduleLiveDecode(InputContext *ic) {
         return;
     }
     std::string ctx = surroundingContext(ic);
+    const bool suppressCasing =
+        ic->capabilityFlags().test(CapabilityFlag::Password) ||
+        ic->capabilityFlags().test(CapabilityFlag::Url) ||
+        ic->capabilityFlags().test(CapabilityFlag::Email);
     stopWorker();
     const uint64_t generation = ++liveGeneration_;
     auto icRef = ic->watch();
     worker_ = std::thread([this, icRef, generation, ctx = std::move(ctx),
-                           toks = comp_.toks]() {
+                           toks = comp_.toks, suppressCasing]() {
         // Decode each contiguous zh run separately (the daemon input is
         // syllables-only; en runs are passthrough); one display per token.
         std::vector<std::string> disp;
         std::string runCtx = ctx; // grows with decoded runs
+        std::string prevEnTok;
         size_t i = 0;
         bool allOk = true;
         while (i < toks.size() && !workerStop_.load()) {
             if (!toks[i].zh) {
-                disp.push_back(toks[i].v);
-                runCtx += toks[i].v;
+                std::string d = sloth::applyCanonicalCasing(
+                    toks[i].v, runCtx, prevEnTok, toks[i].forcedEn,
+                    suppressCasing);
+                disp.push_back(d);
+                runCtx += d;
+                if (d != " ") prevEnTok = d;
                 i++;
                 continue;
             }
+            prevEnTok.clear();
             std::vector<std::string> run;
+            std::vector<int> toneless;
             const size_t start = i;
             while (i < toks.size() && toks[i].zh) {
+                if (toks[i].anyTone) {
+                    toneless.push_back(static_cast<int>(run.size()));
+                }
                 run.push_back(toks[i].v);
                 i++;
             }
+            std::string rightCtx;
+            for (size_t k = i; k < toks.size() && !toks[k].zh; k++) {
+                rightCtx += toks[k].v;
+            }
             DaemonError err = DaemonError::None;
-            auto sentences =
-                sloth::queryDecoder(run, 1, runCtx, inflightFd_, err);
+            auto sentences = sloth::queryDecoder(run, 1, runCtx, inflightFd_,
+                                                 err, nullptr, rightCtx,
+                                                 toneless);
             std::vector<std::string> runDisp;
             if (!sentences.empty() &&
                 sloth::alignDecodedRun(sentences[0], run, runDisp)) {
@@ -449,18 +469,27 @@ void ChewingEngine::scheduleLiveDecode(InputContext *ic) {
 }
 
 void ChewingEngine::startDecode(InputContext *ic, bool commitDirect) {
-    comp_.commitRun(segmenter_.get(), enMode_);
+    comp_.commitRun(segmenter_.get(), enMode_, false);
+    sloth::ComposingCore::collapseInitialShorthand(comp_.toks);
     if (comp_.empty() || phoneticTable_.empty()) {
         convertNotice_ = phoneticTable_.empty() ? "無音表" : "";
         updateUI(ic);
         return;
     }
 
+    const bool suppressCasing =
+        ic->capabilityFlags().test(CapabilityFlag::Password) ||
+        ic->capabilityFlags().test(CapabilityFlag::Url) ||
+        ic->capabilityFlags().test(CapabilityFlag::Email);
+    std::string context = surroundingContext(ic);
+
     // One segment per token. zh -> its legal chars (unknown = typo syllable:
     // single bopomofo-literal candidate, still commit-able); en -> literal.
     std::vector<std::vector<std::string>> positions;
     std::vector<std::pair<int, int>> intervals;
     std::vector<std::string> syllables; // zh syllable per token ("" for en)
+    std::string casCtx = context;
+    std::string prevEn;
     int at = 0;
     for (const auto &t : comp_.toks) {
         int span = 1;
@@ -473,16 +502,23 @@ void ChewingEngine::startDecode(InputContext *ic, bool commitDirect) {
                 span = static_cast<int>(utf8::lengthValidated(t.v));
             }
             syllables.push_back(t.v);
+            prevEn.clear();
         } else {
-            positions.push_back({t.v});
-            span = static_cast<int>(utf8::lengthValidated(t.v));
+            std::string cased = sloth::applyCanonicalCasing(
+                t.v, casCtx, prevEn, t.forcedEn, suppressCasing);
+            if (cased != t.v) {
+                positions.push_back({cased, t.v});
+            } else {
+                positions.push_back({t.v});
+            }
+            span = static_cast<int>(utf8::lengthValidated(cased));
             syllables.push_back("");
+            casCtx += cased;
+            if (cased != " ") prevEn = cased;
         }
         intervals.emplace_back(at, at + span);
         at += span;
     }
-
-    std::string context = surroundingContext(ic);
 
     stopWorker();
     convertState_ = ConvertState::Converting;
@@ -531,12 +567,17 @@ void ChewingEngine::startDecode(InputContext *ic, bool commitDirect) {
             // reply also carries per-position candidates ranked by model
             // score — the candidate UI shows those instead of table order
             std::vector<std::string> syls;
-            for (const auto &t : toks) {
-                syls.push_back(t.v);
+            std::vector<int> toneless;
+            for (size_t idx = 0; idx < toks.size(); idx++) {
+                if (toks[idx].anyTone) {
+                    toneless.push_back(static_cast<int>(idx));
+                }
+                syls.push_back(toks[idx].v);
             }
             json full;
             for (auto &sentence : sloth::queryDecoder(
-                     syls, n, context, inflightFd_, err, &full)) {
+                     syls, n, context, inflightFd_, err, &full, std::string(),
+                     toneless)) {
                 if (!sloth::matchesPositions(sentence, positions)) {
                     continue;
                 }
@@ -572,22 +613,37 @@ void ChewingEngine::startDecode(InputContext *ic, bool commitDirect) {
             // "webapp").
             std::vector<std::string> disp;
             std::string runCtx = context;
+            std::string prevEnTok;
             bool ok = true;
             size_t i = 0;
             while (i < toks.size() && !workerStop_.load()) {
                 if (!toks[i].zh) {
-                    disp.push_back(toks[i].v);
-                    runCtx += toks[i].v;
+                    std::string d = sloth::applyCanonicalCasing(
+                        toks[i].v, runCtx, prevEnTok, toks[i].forcedEn,
+                        suppressCasing);
+                    disp.push_back(d);
+                    runCtx += d;
+                    if (d != " ") prevEnTok = d;
                     i++;
                     continue;
                 }
+                prevEnTok.clear();
                 std::vector<std::string> run;
+                std::vector<int> toneless;
                 while (i < toks.size() && toks[i].zh) {
+                    if (toks[i].anyTone) {
+                        toneless.push_back(static_cast<int>(run.size()));
+                    }
                     run.push_back(toks[i].v);
                     i++;
                 }
-                auto sentences =
-                    sloth::queryDecoder(run, 1, runCtx, inflightFd_, err);
+                std::string rightCtx;
+                for (size_t k = i; k < toks.size() && !toks[k].zh; k++) {
+                    rightCtx += toks[k].v;
+                }
+                auto sentences = sloth::queryDecoder(
+                    run, 1, runCtx, inflightFd_, err, nullptr, rightCtx,
+                    toneless);
                 std::vector<std::string> runDisp;
                 if (!sentences.empty() &&
                     sloth::alignDecodedRun(sentences[0], run, runDisp)) {
@@ -1209,15 +1265,21 @@ void ChewingEngine::keyEvent(const InputMethodEntry &, KeyEvent &keyEvent) {
                 renderComposing(ic);
             } else if (!comp_.toks.empty()) {
                 keyEvent.filterAndAccept(); // swallow: don't type into app
+                if (!comp_.toks.back().zh && comp_.toks.back().v != " ") {
+                    comp_.insertToken({false, " "});
+                    scheduleLiveDecode(ic);
+                    renderComposing(ic);
+                }
             }
             return;
         }
 
         // A tone key completes the last syllable -> finalize + live decode.
-        if (sloth::segToneMark(c) && !comp_.rawKeys.empty()) {
+        if (sloth::segToneMark(c) && !comp_.rawKeys.empty() &&
+            !(segmenter_ && segmenter_->isAlnumContinuation(comp_.rawKeys, c))) {
             keyEvent.filterAndAccept();
             comp_.rawKeys += c;
-            comp_.commitRun(segmenter_.get(), enMode_);
+            comp_.commitRun(segmenter_.get(), enMode_, false);
             scheduleLiveDecode(ic);
             renderComposing(ic);
             return;

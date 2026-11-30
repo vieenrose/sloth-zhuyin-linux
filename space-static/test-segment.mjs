@@ -76,10 +76,57 @@ const T=[
   ['network',        'en:network',                              'network never falsely split'],
   ['5j4upgjbj4z83',  'zh:ㄓㄨˋ | zh:ㄧㄣ | zh:ㄕㄨ | zh:ㄖㄨˋ | zh:ㄈㄚˇ', 'pure_zh 注音輸入法 stays 100% zhuyin'],
   ['upjo6',          'zh:ㄧㄣ | zh:ㄨㄟˊ',                      'pure_zh 因為 stays 100% zhuyin'],
+  ['v2.4',           'en:v2.4',                                 'alnum: v2.4 stays literal'],
+  ['3.14',           'en:3.14',                                 'alnum: 3.14 stays literal'],
+  ['v2.41031p3',     'en:v2.4 | zh:ㄅㄢˇ | zh:ㄅㄣˇ',          'alnum: v2.4版本 splits cleanly'],
+  ['gpt4',           'en:gpt4',                                 'alnum: gpt4 stays English'],
+  ['mp3',            'en:mp3',                                  'alnum: mp3 stays English'],
+  ['MP4',            'en:MP4',                                  'alnum: uppercase MP4 stays English'],
+  ['ru,6mp4',        'zh:ㄐㄧㄝˊ | zh:ㄩㄣˋ',                  'zhuyin: 捷運 (ru,6mp4) stays Zhuyin'],
+  ['usb4',           'en:usb4',                                 'alnum: usb4 stays English'],
+  ['http2',          'en:http2',                                'alnum: http2 stays English'],
+  ['cuda13',         'en:cuda13',                               'alnum: cuda13 stays English'],
+  ['b2bg;',          'en:b2b | zh:ㄕㄤ',                        'alnum: b2bg; splits b2b + ㄕㄤ'],
+  ['iPhone16',       'en:iPhone16',                             'alnum: iPhone16 stays English'],
+  ['ipv6',           'en:ipv6',                                 'alnum: ipv6 stays English'],
+  ['m4nj04',         'zh:ㄩˋ | zh:ㄙㄨㄢˋ',                      'zhuyin: 預算 (m4nj04) stays Zhuyin'],
+  ['284m3',          'zh:ㄉㄚˋ | zh:ㄩˇ',                        'zhuyin: 大雨 (284m3) stays Zhuyin'],
+  ['m3vm03yk6',      'zh:ㄩˇ | zh:ㄒㄩㄢˇ | zh:ㄗㄜˊ',           'zhuyin: 與選擇 (m3vm03yk6) stays Zhuyin'],
+  ['m4ru42026su06',  'zh:ㄩˋ | zh:ㄐㄧˋ | en:2026 | zh:ㄋㄧㄢˊ', 'zhuyin+alnum: 預計2026年 (m4ru42026su06)'],
+  ['v3.6',           'en:v3.6',                                 'alnum: v3.6 stays literal'],
 ];
 let pass=0,fail=0;
 for(const [keys,exp,desc] of T){
   const got=show(keys.replace(/ $/,''));  // caller strips a trailing space boundary
+  const ok=got===exp; ok?pass++:fail++;
+  console.log(`${ok?'PASS':'FAIL'}  ${desc}`);
+  if(!ok){ console.log(`      keys ${JSON.stringify(keys)}`); console.log(`      got  ${got}`); console.log(`      want ${exp}`); }
+}
+const ADJ_T = [
+  ['xut',        'zh:ㄌㄧ | zh:ㄔ', 'adjZh: xut between zh runs -> ㄌㄧ | ㄔ'],
+  ['pull',       'en:pull',         'adjZh anti-reg: pull stays English'],
+  ['full',       'en:full',         'adjZh anti-reg: full stays English'],
+  ['pull request', 'en:pull request', 'adjZh anti-reg: pull request stays English'],
+  ['full stack', 'en:full stack',   'adjZh anti-reg: full stack stays English'],
+  ['docker',     'en:docker',       'adjZh anti-reg: docker stays English'],
+  ['linux',      'en:linux',        'adjZh anti-reg: linux stays English'],
+  ['vscode',     'en:vscode',       'adjZh anti-reg: vscode stays English'],
+  ['figma',      'en:figma',        'adjZh anti-reg: figma stays English'],
+  ['slack',      'en:slack',        'adjZh anti-reg: slack stays English'],
+  ['gpu',        'en:gpu',          'adjZh anti-reg: gpu stays English'],
+  ['hr',         'en:hr',           'adjZh anti-reg: hr stays English'],
+  ['pr',         'en:pr',           'adjZh anti-reg: pr stays English'],
+  ['ssh',        'en:ssh',          'adjZh anti-reg: ssh stays English'],
+  ['sql',        'en:sql',          'adjZh anti-reg: sql stays English'],
+  ['bug',        'en:bug',          'adjZh anti-reg: bug stays English'],
+  ['log',        'en:log',          'adjZh anti-reg: log stays English'],
+  ['git',        'en:git',          'adjZh anti-reg: git stays English'],
+  ['mac',        'en:mac',          'adjZh anti-reg: mac stays English'],
+  ['deadline',   'en:deadline',     'adjZh anti-reg: deadline stays English'],
+  ['kubernetes', 'en:kubernetes',   'adjZh anti-reg: kubernetes stays English'],
+];
+for(const [keys,exp,desc] of ADJ_T){
+  const got=segment(keys,true,true).map(t=>t.t+':'+t.v).join(' | ');
   const ok=got===exp; ok?pass++:fail++;
   console.log(`${ok?'PASS':'FAIL'}  ${desc}`);
   if(!ok){ console.log(`      keys ${JSON.stringify(keys)}`); console.log(`      got  ${got}`); console.log(`      want ${exp}`); }

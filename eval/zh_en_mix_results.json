@@ -805,7 +805,7 @@
       {
         "id": "Z01",
         "output": "今天天氣很好",
-        "latency_ms": 16.0,
+        "latency_ms": 14.99,
         "tokens": [
           {
             "v": "ㄐㄧㄣ",
@@ -836,7 +836,7 @@
       {
         "id": "Z02",
         "output": "我在家裡吃飯",
-        "latency_ms": 12.61,
+        "latency_ms": 9.9,
         "tokens": [
           {
             "v": "ㄨㄛˇ",
@@ -867,7 +867,7 @@
       {
         "id": "Z03",
         "output": "請問你叫什麼名字",
-        "latency_ms": 14.04,
+        "latency_ms": 12.23,
         "tokens": [
           {
             "v": "ㄑㄧㄥˇ",
@@ -906,7 +906,7 @@
       {
         "id": "Z04",
         "output": "這臺電腦的速度很快",
-        "latency_ms": 10.84,
+        "latency_ms": 11.13,
         "tokens": [
           {
             "v": "ㄓㄜˋ",
@@ -949,7 +949,7 @@
       {
         "id": "Z05",
         "output": "因為時間不夠所以先回家",
-        "latency_ms": 10.7,
+        "latency_ms": 11.22,
         "tokens": [
           {
             "v": "ㄧㄣ",
@@ -1000,7 +1000,7 @@
       {
         "id": "Z06",
         "output": "我們明天一起去喝咖啡",
-        "latency_ms": 14.62,
+        "latency_ms": 14.08,
         "tokens": [
           {
             "v": "ㄨㄛˇ",
@@ -1047,7 +1047,7 @@
       {
         "id": "Z07",
         "output": "請幫我檢查這份報告",
-        "latency_ms": 9.45,
+        "latency_ms": 11.12,
         "tokens": [
           {
             "v": "ㄑㄧㄥˇ",
@@ -1090,7 +1090,7 @@
       {
         "id": "Z08",
         "output": "注音輸入法真的很好用",
-        "latency_ms": 10.22,
+        "latency_ms": 10.35,
         "tokens": [
           {
             "v": "ㄓㄨˋ",
@@ -1137,7 +1137,7 @@
       {
         "id": "Z09",
         "output": "這個問題有點困難",
-        "latency_ms": 9.49,
+        "latency_ms": 10.45,
         "tokens": [
           {
             "v": "ㄓㄜˋ",
@@ -1176,7 +1176,7 @@
       {
         "id": "Z10",
         "output": "週末我想去爬山看海",
-        "latency_ms": 8.88,
+        "latency_ms": 9.8,
         "tokens": [
           {
             "v": "ㄓㄡ",
@@ -1219,7 +1219,7 @@
       {
         "id": "E01",
         "output": "hello world",
-        "latency_ms": 0.03,
+        "latency_ms": 0.05,
         "tokens": [
           {
             "v": "hello",
@@ -1360,7 +1360,7 @@
       {
         "id": "E08",
         "output": "artificial intelligence",
-        "latency_ms": 0.03,
+        "latency_ms": 0.04,
         "tokens": [
           {
             "v": "artificial",
@@ -1379,7 +1379,7 @@
       {
         "id": "M01",
         "output": "我在用python寫程式",
-        "latency_ms": 12.7,
+        "latency_ms": 14.18,
         "tokens": [
           {
             "v": "ㄨㄛˇ",
@@ -1414,7 +1414,7 @@
       {
         "id": "M02",
         "output": "我用docker跑linux",
-        "latency_ms": 12.01,
+        "latency_ms": 13.0,
         "tokens": [
           {
             "v": "ㄨㄛˇ",
@@ -1441,7 +1441,7 @@
       {
         "id": "M03",
         "output": "這個react很好用",
-        "latency_ms": 13.65,
+        "latency_ms": 13.97,
         "tokens": [
           {
             "v": "ㄓㄜˋ",
@@ -1472,7 +1472,7 @@
       {
         "id": "M04",
         "output": "幫我查一下google",
-        "latency_ms": 7.28,
+        "latency_ms": 8.62,
         "tokens": [
           {
             "v": "ㄅㄤ",
@@ -1503,7 +1503,7 @@
       {
         "id": "M05",
         "output": "今天要開github",
-        "latency_ms": 9.92,
+        "latency_ms": 6.88,
         "tokens": [
           {
             "v": "ㄐㄧㄣ",
@@ -1530,7 +1530,7 @@
       {
         "id": "M06",
         "output": "請問我要用claude",
-        "latency_ms": 7.05,
+        "latency_ms": 8.14,
         "tokens": [
           {
             "v": "ㄑㄧㄥˇ",
@@ -1561,7 +1561,7 @@
       {
         "id": "M07",
         "output": "我剛買了新iphone",
-        "latency_ms": 7.62,
+        "latency_ms": 7.84,
         "tokens": [
           {
             "v": "ㄨㄛˇ",
@@ -1592,7 +1592,7 @@
       {
         "id": "M08",
         "output": "晚上看netflix電影",
-        "latency_ms": 12.93,
+        "latency_ms": 13.35,
         "tokens": [
           {
             "v": "ㄨㄢˇ",
@@ -1623,7 +1623,7 @@
       {
         "id": "M09",
         "output": "這個vscode很快",
-        "latency_ms": 11.56,
+        "latency_ms": 12.05,
         "tokens": [
           {
             "v": "ㄓㄜˋ",
@@ -1650,7 +1650,7 @@
       {
         "id": "M10",
         "output": "請看slack訊息",
-        "latency_ms": 11.62,
+        "latency_ms": 12.35,
         "tokens": [
           {
             "v": "ㄑㄧㄥˇ",
@@ -1677,7 +1677,7 @@
       {
         "id": "M11",
         "output": "今天要開zoom會議",
-        "latency_ms": 12.88,
+        "latency_ms": 13.45,
         "tokens": [
           {
             "v": "ㄐㄧㄣ",
@@ -1712,7 +1712,7 @@
       {
         "id": "M12",
         "output": "我在用notion寫筆記",
-        "latency_ms": 12.16,
+        "latency_ms": 14.69,
         "tokens": [
           {
             "v": "ㄨㄛˇ",
@@ -1747,7 +1747,7 @@
       {
         "id": "C01",
         "output": "下午有meeting要開",
-        "latency_ms": 12.74,
+        "latency_ms": 12.96,
         "tokens": [
           {
             "v": "ㄒㄧㄚˋ",
@@ -1778,7 +1778,7 @@
       {
         "id": "C02",
         "output": "請記email給我",
-        "latency_ms": 11.82,
+        "latency_ms": 12.57,
         "tokens": [
           {
             "v": "ㄑㄧㄥˇ",
@@ -1805,7 +1805,7 @@
       {
         "id": "C03",
         "output": "我想買杯coffee",
-        "latency_ms": 6.6,
+        "latency_ms": 7.58,
         "tokens": [
           {
             "v": "ㄨㄛˇ",
@@ -1832,7 +1832,7 @@
       {
         "id": "C04",
         "output": "我們team很強",
-        "latency_ms": 11.51,
+        "latency_ms": 14.19,
         "tokens": [
           {
             "v": "ㄨㄛˇ",
@@ -1858,8 +1858,8 @@
       },
       {
         "id": "C05",
-        "output": "這個deadline很感",
-        "latency_ms": 10.6,
+        "output": "這個deadline很敢",
+        "latency_ms": 65.47,
         "tokens": [
           {
             "v": "ㄓㄜˋ",
@@ -1886,7 +1886,7 @@
       {
         "id": "C06",
         "output": "請幫忙review程式碼",
-        "latency_ms": 17.8,
+        "latency_ms": 13.75,
         "tokens": [
           {
             "v": "ㄑㄧㄥˇ",
@@ -1921,7 +1921,7 @@
       {
         "id": "C07",
         "output": "這個project很有趣",
-        "latency_ms": 23.12,
+        "latency_ms": 15.11,
         "tokens": [
           {
             "v": "ㄓㄜˋ",
@@ -1952,7 +1952,7 @@
       {
         "id": "C08",
         "output": "我還沒寫report",
-        "latency_ms": 12.58,
+        "latency_ms": 7.27,
         "tokens": [
           {
             "v": "ㄨㄛˇ",
@@ -1979,7 +1979,7 @@
       {
         "id": "C09",
         "output": "下週schedule很滿",
-        "latency_ms": 23.32,
+        "latency_ms": 12.24,
         "tokens": [
           {
             "v": "ㄒㄧㄚˋ",
@@ -2006,7 +2006,7 @@
       {
         "id": "C10",
         "output": "這個weekend要加班",
-        "latency_ms": 17.64,
+        "latency_ms": 12.14,
         "tokens": [
           {
             "v": "ㄓㄜˋ",
@@ -2037,7 +2037,7 @@
       {
         "id": "C11",
         "output": "請記得update系統",
-        "latency_ms": 11.51,
+        "latency_ms": 12.11,
         "tokens": [
           {
             "v": "ㄑㄧㄥˇ",
@@ -2068,7 +2068,7 @@
       {
         "id": "C12",
         "output": "幫我check一下資料",
-        "latency_ms": 12.18,
+        "latency_ms": 79.69,
         "tokens": [
           {
             "v": "ㄅㄤ",
@@ -2103,7 +2103,7 @@
       {
         "id": "A01",
         "output": "這個api很好用",
-        "latency_ms": 12.36,
+        "latency_ms": 14.72,
         "tokens": [
           {
             "v": "ㄓㄜˋ",
@@ -2134,7 +2134,7 @@
       {
         "id": "A02",
         "output": "這臺cpu很快",
-        "latency_ms": 11.79,
+        "latency_ms": 11.44,
         "tokens": [
           {
             "v": "ㄓㄜˋ",
@@ -2161,7 +2161,7 @@
       {
         "id": "A03",
         "output": "我的gpu很強",
-        "latency_ms": 10.88,
+        "latency_ms": 11.73,
         "tokens": [
           {
             "v": "ㄨㄛˇ",
@@ -2188,7 +2188,7 @@
       {
         "id": "A04",
         "output": "請問pdf在哪裡",
-        "latency_ms": 12.53,
+        "latency_ms": 13.95,
         "tokens": [
           {
             "v": "ㄑㄧㄥˇ",
@@ -2219,7 +2219,7 @@
       {
         "id": "A05",
         "output": "我收到hr的信",
-        "latency_ms": 11.75,
+        "latency_ms": 14.93,
         "tokens": [
           {
             "v": "ㄨㄛˇ",
@@ -2250,7 +2250,7 @@
       {
         "id": "A06",
         "output": "剛剛問過pm了",
-        "latency_ms": 11.9,
+        "latency_ms": 13.89,
         "tokens": [
           {
             "v": "ㄍㄤ",
@@ -2281,7 +2281,7 @@
       {
         "id": "A07",
         "output": "請問摸好用嗎",
-        "latency_ms": 9.77,
+        "latency_ms": 8.25,
         "tokens": [
           {
             "v": "ㄑㄧㄥˇ",
@@ -2312,7 +2312,7 @@
       {
         "id": "A08",
         "output": "請幫忙看pr",
-        "latency_ms": 10.2,
+        "latency_ms": 7.51,
         "tokens": [
           {
             "v": "ㄑㄧㄥˇ",
@@ -2339,7 +2339,7 @@
       {
         "id": "A09",
         "output": "這個唷很漂亮",
-        "latency_ms": 11.66,
+        "latency_ms": 8.09,
         "tokens": [
           {
             "v": "ㄓㄜˋ",
@@ -2370,7 +2370,7 @@
       {
         "id": "A10",
         "output": "連上vpn在測試",
-        "latency_ms": 16.62,
+        "latency_ms": 66.95,
         "tokens": [
           {
             "v": "ㄌㄧㄢˊ",
@@ -2401,7 +2401,7 @@
       {
         "id": "P01",
         "output": "今年有world cup比賽",
-        "latency_ms": 11.52,
+        "latency_ms": 13.32,
         "tokens": [
           {
             "v": "ㄐㄧㄣ",
@@ -2440,7 +2440,7 @@
       {
         "id": "P02",
         "output": "請發一個pull request",
-        "latency_ms": 6.61,
+        "latency_ms": 6.56,
         "tokens": [
           {
             "v": "ㄑㄧㄥˇ",
@@ -2475,7 +2475,7 @@
       {
         "id": "P03",
         "output": "我在學machine learning",
-        "latency_ms": 6.74,
+        "latency_ms": 6.51,
         "tokens": [
           {
             "v": "ㄨㄛˇ",
@@ -2506,7 +2506,7 @@
       {
         "id": "P04",
         "output": "打開google map導航",
-        "latency_ms": 16.08,
+        "latency_ms": 11.72,
         "tokens": [
           {
             "v": "ㄉㄚˇ",
@@ -2541,7 +2541,7 @@
       {
         "id": "P05",
         "output": "這是open source專案",
-        "latency_ms": 11.62,
+        "latency_ms": 122.77,
         "tokens": [
           {
             "v": "ㄓㄜˋ",
@@ -2576,7 +2576,7 @@
       {
         "id": "P06",
         "output": "下午要做code review",
-        "latency_ms": 6.77,
+        "latency_ms": 7.33,
         "tokens": [
           {
             "v": "ㄒㄧㄚˋ",
@@ -2611,7 +2611,7 @@
       {
         "id": "P07",
         "output": "我想研究deep learning",
-        "latency_ms": 6.82,
+        "latency_ms": 7.93,
         "tokens": [
           {
             "v": "ㄨㄛˇ",
@@ -2646,7 +2646,7 @@
       {
         "id": "P08",
         "output": "他帶著apple watch",
-        "latency_ms": 6.67,
+        "latency_ms": 152.3,
         "tokens": [
           {
             "v": "ㄊㄚ",
@@ -2677,7 +2677,7 @@
       {
         "id": "I01",
         "output": "python很好用",
-        "latency_ms": 5.37,
+        "latency_ms": 6.68,
         "tokens": [
           {
             "v": "python",
@@ -2700,7 +2700,7 @@
       {
         "id": "I02",
         "output": "docker跑起來了",
-        "latency_ms": 6.48,
+        "latency_ms": 7.63,
         "tokens": [
           {
             "v": "docker",
@@ -2727,7 +2727,7 @@
       {
         "id": "I03",
         "output": "meeting改到明天",
-        "latency_ms": 6.27,
+        "latency_ms": 6.68,
         "tokens": [
           {
             "v": "meeting",
@@ -2754,7 +2754,7 @@
       {
         "id": "I04",
         "output": "email我已經記了",
-        "latency_ms": 7.91,
+        "latency_ms": 66.92,
         "tokens": [
           {
             "v": "email",
@@ -2784,8 +2784,8 @@
       },
       {
         "id": "I05",
-        "output": "review過了再合併",
-        "latency_ms": 7.33,
+        "output": "review過了在合併",
+        "latency_ms": 76.16,
         "tokens": [
           {
             "v": "review",
@@ -2816,7 +2816,7 @@
       {
         "id": "I06",
         "output": "deadline是下週五",
-        "latency_ms": 7.62,
+        "latency_ms": 105.17,
         "tokens": [
           {
             "v": "deadline",
@@ -2843,7 +2843,7 @@
       {
         "id": "I07",
         "output": "linux系統很穩定",
-        "latency_ms": 7.28,
+        "latency_ms": 8.42,
         "tokens": [
           {
             "v": "linux",
@@ -2874,7 +2874,7 @@
       {
         "id": "I08",
         "output": "claude幫我寫程式",
-        "latency_ms": 6.63,
+        "latency_ms": 7.62,
         "tokens": [
           {
             "v": "claude",
@@ -2905,7 +2905,7 @@
       {
         "id": "B01",
         "output": "這個bug很大",
-        "latency_ms": 14.68,
+        "latency_ms": 12.37,
         "tokens": [
           {
             "v": "ㄓㄜˋ",
@@ -2932,7 +2932,7 @@
       {
         "id": "B02",
         "output": "幫我查一下log",
-        "latency_ms": 15.58,
+        "latency_ms": 7.8,
         "tokens": [
           {
             "v": "ㄅㄤ",
@@ -2963,7 +2963,7 @@
       {
         "id": "B03",
         "output": "這個app很好用",
-        "latency_ms": 19.23,
+        "latency_ms": 16.96,
         "tokens": [
           {
             "v": "ㄓㄜˋ",
@@ -2994,7 +2994,7 @@
       {
         "id": "B04",
         "output": "我用git管理程式",
-        "latency_ms": 14.7,
+        "latency_ms": 16.76,
         "tokens": [
           {
             "v": "ㄨㄛˇ",
@@ -3029,7 +3029,7 @@
       {
         "id": "B05",
         "output": "我用mac寫程式",
-        "latency_ms": 13.64,
+        "latency_ms": 18.55,
         "tokens": [
           {
             "v": "ㄨㄛˇ",
@@ -3060,7 +3060,7 @@
       {
         "id": "B06",
         "output": "這樣ok嗎",
-        "latency_ms": 12.52,
+        "latency_ms": 23.93,
         "tokens": [
           {
             "v": "ㄓㄜˋ",
@@ -3083,7 +3083,7 @@
       {
         "id": "B07",
         "output": "先試著run看看",
-        "latency_ms": 13.61,
+        "latency_ms": 105.2,
         "tokens": [
           {
             "v": "ㄒㄧㄢ",
@@ -3114,7 +3114,7 @@
       {
         "id": "B08",
         "output": "我要去搭bus",
-        "latency_ms": 7.37,
+        "latency_ms": 8.63,
         "tokens": [
           {
             "v": "ㄨㄛˇ",
@@ -3141,7 +3141,7 @@
       {
         "id": "B09",
         "output": "你先ㄕㄟ吧",
-        "latency_ms": 7.12,
+        "latency_ms": 7.34,
         "tokens": [
           {
             "v": "ㄋㄧˇ",
@@ -3164,7 +3164,7 @@
       {
         "id": "B10",
         "output": "這個刻不道",
-        "latency_ms": 8.06,
+        "latency_ms": 8.08,
         "tokens": [
           {
             "v": "ㄓㄜˋ",
@@ -3191,7 +3191,7 @@
       {
         "id": "B11",
         "output": "跟大家說hi",
-        "latency_ms": 7.5,
+        "latency_ms": 7.34,
         "tokens": [
           {
             "v": "ㄍㄣ",
@@ -3218,7 +3218,7 @@
       {
         "id": "B12",
         "output": "這臺car很貴",
-        "latency_ms": 12.57,
+        "latency_ms": 13.61,
         "tokens": [
           {
             "v": "ㄓㄜˋ",
@@ -3247,11 +3247,11 @@
       "n": 80,
       "strict_exact_match": 41,
       "strict_exact_pct": 51.2,
-      "norm_exact_match": 68,
-      "norm_exact_pct": 85.0,
-      "char_accuracy_pct": 97.1,
-      "cer_pct": 2.9,
-      "zh_cer_pct": 3.3,
+      "norm_exact_match": 67,
+      "norm_exact_pct": 83.8,
+      "char_accuracy_pct": 96.9,
+      "cer_pct": 3.1,
+      "zh_cer_pct": 3.6,
       "en_span_cer_pct": 1.7,
       "en_tp": 84,
       "en_fp": 0,
@@ -3261,8 +3261,8 @@
       "en_f1_pct": 97.7,
       "case_accuracy_pct": 63.1,
       "pure_zh_fp_switch_rate_pct": 0.0,
-      "latency_median_ms": 11.2,
-      "latency_p95_ms": 17.6,
+      "latency_median_ms": 11.7,
+      "latency_p95_ms": 81.0,
       "by_category": {
         "pure_zh": {
           "n": 10,
@@ -3327,8 +3327,8 @@
         "initial_en": {
           "n": 8,
           "strict_exact": 0,
-          "norm_exact": 7,
-          "char_accuracy_pct": 98.8,
+          "norm_exact": 6,
+          "char_accuracy_pct": 97.6,
           "en_precision_pct": 100.0,
           "en_recall_pct": 100.0,
           "en_f1_pct": 100.0,

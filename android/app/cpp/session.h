@@ -25,6 +25,7 @@
 #include "core.h"     // ComposingCore, ChoosingCore, staleDisplay, matchesPositions
 #include "decoder.h"  // Decoder (injected)
 #include "display.h"  // joinDisplay, toksDisplay, tidySpaces, utf8*, punctMap
+#include "casing.h"
 #include "segment.h"  // Segmenter, SegTok
 #include "zhuyin.h"   // dachenMap, segToneMark
 
@@ -176,15 +177,22 @@ public:
         std::lock_guard<std::mutex> lk(mu_);
         const char c = static_cast<char>(cp);
         if (c == ' ' && shiftDownForFullwidth_) { /* handled by setFullWidth */ }
-        if (segToneMark(c) && !comp_.rawKeys.empty()) {
+        if (segToneMark(c) && !comp_.rawKeys.empty() &&
+            !(segmenter_ && segmenter_->isAlnumContinuation(comp_.rawKeys, c))) {
             comp_.rawKeys += c;
-            comp_.commitRun(segmenter_.get(), enMode_);
+            comp_.commitRun(segmenter_.get(), enMode_, false);
             bumpLive();
             return KeyOutcome::NeedLive;
         }
         if (c == ' ') {
             if (!comp_.rawKeys.empty()) {
                 comp_.commitRunKeepSpace(segmenter_.get(), enMode_);
+                bumpLive();
+                return KeyOutcome::NeedLive;
+            }
+            if (!comp_.toks.empty() && !comp_.toks.back().zh &&
+                comp_.toks.back().v != " ") {
+                comp_.insertToken({false, " "});
                 bumpLive();
                 return KeyOutcome::NeedLive;
             }
@@ -296,23 +304,35 @@ public:
         std::vector<std::string> lastCands; // ranked chars for the LAST zh token
         int lastIdx = -1;
         std::string runCtx = ctx;
+        std::string prevEnTok;
         bool allOk = true;
         for (size_t i = 0; i < toks.size();) {
             if (!toks[i].zh) {
-                disp.push_back(toks[i].v);
-                runCtx += toks[i].v;
+                std::string d = applyCanonicalCasing(
+                    toks[i].v, runCtx, prevEnTok, toks[i].forcedEn, false);
+                disp.push_back(d);
+                runCtx += d;
+                if (d != " ") prevEnTok = d;
                 i++;
                 continue;
             }
+            prevEnTok.clear();
             std::vector<std::string> run;
+            std::vector<int> toneless;
             const size_t start = i;
-            while (i < toks.size() && toks[i].zh) run.push_back(toks[i++].v);
+            while (i < toks.size() && toks[i].zh) {
+                if (toks[i].anyTone) {
+                    toneless.push_back(static_cast<int>(run.size()));
+                }
+                run.push_back(toks[i++].v);
+            }
             const bool wholeBuffer = (start == 0 && i == toks.size());
             // n-best for any run that ENDS the buffer, not just a pure-zh
             // buffer — otherwise one English token permanently demotes the
             // bar from sentence alternates to the 字 char strip.
             const bool tailRun = (i == toks.size());
-            auto res = dec_->decode(run, tailRun ? kLiveNBest : 1, runCtx);
+            auto res = dec_->decode(run, tailRun ? kLiveNBest : 1, runCtx,
+                                    toneless);
             std::vector<std::string> runDisp;
             if (!res.sentences.empty() &&
                 alignDecodedRun(res.sentences[0], run, runDisp)) {
@@ -541,8 +561,14 @@ public:
         std::vector<std::vector<std::string>> ranked;
         if (pureZh) {
             std::vector<std::string> syls;
-            for (const auto &t : comp_.toks) syls.push_back(t.v);
-            auto res = dec_->decode(syls, 5, context_);
+            std::vector<int> toneless;
+            for (size_t idx = 0; idx < comp_.toks.size(); idx++) {
+                if (comp_.toks[idx].anyTone) {
+                    toneless.push_back(static_cast<int>(idx));
+                }
+                syls.push_back(comp_.toks[idx].v);
+            }
+            auto res = dec_->decode(syls, 5, context_, toneless);
             for (auto &s : res.sentences) {
                 if (matchesPositions(s, positions) &&
                     std::find(verified.begin(), verified.end(), s) ==
@@ -564,20 +590,34 @@ public:
             // mixed zh/en: decode each zh run, keep en literals, join with the
             // preedit spacing rules (so "web app" keeps its space).
             std::vector<std::string> disp;
+            std::string casCtx = context_;
+            std::string prevEnTok;
             bool ok = true;
             for (size_t i = 0; i < comp_.toks.size();) {
                 if (!comp_.toks[i].zh) {
-                    disp.push_back(comp_.toks[i].v);
+                    std::string d = applyCanonicalCasing(
+                        comp_.toks[i].v, casCtx, prevEnTok,
+                        comp_.toks[i].forcedEn, false);
+                    disp.push_back(d);
+                    casCtx += d;
+                    if (d != " ") prevEnTok = d;
                     i++;
                     continue;
                 }
+                prevEnTok.clear();
                 std::vector<std::string> run;
-                while (i < comp_.toks.size() && comp_.toks[i].zh)
+                std::vector<int> toneless;
+                while (i < comp_.toks.size() && comp_.toks[i].zh) {
+                    if (comp_.toks[i].anyTone) {
+                        toneless.push_back(static_cast<int>(run.size()));
+                    }
                     run.push_back(comp_.toks[i++].v);
-                auto res = dec_->decode(run, 1, "");
+                }
+                auto res = dec_->decode(run, 1, "", toneless);
                 if (!res.sentences.empty() &&
                     utf8Length(res.sentences[0]) == run.size()) {
                     const std::string &s = res.sentences[0];
+                    casCtx += s;
                     for (size_t k = 0, off = 0; k < run.size(); k++) {
                         size_t len = utf8SeqLen(s[off]);
                         disp.push_back(s.substr(off, len));

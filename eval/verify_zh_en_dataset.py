@@ -12,6 +12,7 @@ Every Zhuyin syllable in `keys` is parsed using true Dachen rules:
 
 Exit code 0 if all rows pass; non-zero otherwise.
 """
+import argparse
 import os
 import re
 import sys
@@ -44,6 +45,41 @@ TONE_KEYS = {" ": "", "6": "ˊ", "3": "ˇ", "4": "ˋ", "7": "˙"}
 # Reverse map for generation
 BOPO_TO_DACHEN = {v[0]: k for k, v in DACHEN_MAP.items()}
 TONE_TO_KEY = {"": " ", "ˊ": "6", "ˇ": "3", "ˋ": "4", "˙": "7"}
+
+# Expected punctuation -> valid Dachen key(s) in `keys`
+PUNCT_EXPECTED_TO_KEYS = {
+    "，": {"<"},
+    ",": {"<", ","},
+    "。": {">"},
+    ".": {">", "."},
+    "？": {"?"},
+    "?": {"?"},
+    "！": {"!"},
+    "!": {"!"},
+    "：": {":"},
+    ":": {":"},
+    "；": {'"'},
+    ";": {'"', ";"},
+    "（": {"("},
+    "(": {"("},
+    "）": {")"},
+    ")": {")"},
+    "、": {"\\"},
+    "\\": {"\\"},
+    "-": {"-"},
+}
+
+
+def span_matches_keys(span: str, key_slice: str) -> bool:
+    if len(span) != len(key_slice):
+        return False
+    for sc, kc in zip(span, key_slice):
+        if sc in PUNCT_EXPECTED_TO_KEYS:
+            if kc not in PUNCT_EXPECTED_TO_KEYS[sc]:
+                return False
+        elif sc.lower() != kc.lower():
+            return False
+    return True
 
 
 def load_phonetic_table():
@@ -107,6 +143,16 @@ def decode_dachen_syllable(key_chunk: str) -> str:
 def verify_row(cid, cat, keys, expected, en_toks, syl_to_chars):
     """Verify a row by walking expected and matching exact Dachen keystrokes."""
     errors = []
+    if not keys or not expected:
+        errors.append("empty keys or expected")
+        return errors
+    if cat == "typo_zh":
+        # Intentional 1-key typo / dropped tone; verify ASCII keystream and CJK expected.
+        if not all(32 <= ord(c) < 127 for c in keys):
+            errors.append("non-ASCII char in typo_zh keys")
+        if not any(is_cjk(c) for c in expected):
+            errors.append("no CJK char in typo_zh expected")
+        return errors
     # Check for spurious double spaces or spaces after tones 2-5
     if "  " in keys:
         errors.append("contains double space")
@@ -162,8 +208,8 @@ def verify_row(cid, cat, keys, expected, en_toks, syl_to_chars):
             while j < n_e and not is_cjk(expected[j]):
                 j += 1
             span = expected[ei:j]
-            # In expected, we may have e.g. "world cup" or "Python"; keys has lowercase span
-            if keys[ki : ki + len(span)].lower() != span.lower():
+            # In expected, we may have e.g. "world cup", "Python", or punctuation
+            if not span_matches_keys(span, keys[ki : ki + len(span)]):
                 errors.append(f"at span {span!r}: keys[{ki}:{ki+len(span)}]={keys[ki:ki+len(span)]!r} mismatch")
                 break
             ki += len(span)
@@ -176,7 +222,11 @@ def verify_row(cid, cat, keys, expected, en_toks, syl_to_chars):
 
 
 def main():
-    tsv = sys.argv[1] if len(sys.argv) > 1 else TSV_PATH
+    ap = argparse.ArgumentParser(description="Verify Zhuyin/EN keystroke dataset.")
+    ap.add_argument("pos_tsv", nargs="?", help="Optional positional TSV path")
+    ap.add_argument("--tsv", dest="opt_tsv", help="Path to TSV dataset")
+    args = ap.parse_args()
+    tsv = args.opt_tsv or args.pos_tsv or TSV_PATH
     syl_to_chars, _ = load_phonetic_table()
     total = 0
     failed = 0

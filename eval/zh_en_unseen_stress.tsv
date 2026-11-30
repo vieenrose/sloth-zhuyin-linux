@@ -1,0 +1,27 @@
+# 25-case unseen generalization stress test for Sloth IME
+# Columns: id	category	keys	expected	english_tokens	note
+U01	typo_zh	w8 ap75jp1o4tj z8 	他們準備出發	-	unseen dropped tone3 on 準
+U02	typo_zh	ji3vm ul45/xu3y xul4	我需要整理資料	-	unseen dropped tone3 on 整
+U03	typo_zh	5k4ru8 h0 wu/ cp3u.au/6	這家餐廳很有名	-	unseen dropped tone3 on 有
+U04	typo_zh	fu/3jp4cjou4ru32u03	請問會議幾點	-	unseen dropped tone4 on 會
+U05	typo_zh	ru42k7ej0 2ulx/3fu4	記得關掉冷氣	-	unseen dropped tone4 on 掉
+U06	typo_zh	fu/3eu42k7vu,31u3ru4	請記得寫筆記	-	unseen DL-1 key-slip eu4 (ㄍㄧˋ -> ㄐㄧˋ)
+U07	typo_zh	5k45; 5u3cp3196	這張紙很白	-	unseen DL-1 key-slip 5u3 (ㄓㄧˇ -> ㄓˇ)
+U08	typo_zh	ji3ap7u fu3t jk3h0 	我們一起吃午餐	-	unseen DL-1 key-slip jk3 (ㄨㄜˇ -> ㄨˇ)
+U09	typo_zh	vu04y94ru32m035j/ 	現在幾點鐘	-	unseen DL-1 key-slip 2m03 (ㄉㄩㄢˇ -> ㄉㄧㄢˇ)
+U10	typo_zh	fu/3284ru8 5j4u40 fm86	請大家注意安全	-	unseen DL-1 key-slip fm86 (ㄑㄩㄚˊ -> ㄑㄩㄢˊ)
+U11	mid_tech	ji3ap7m/4terraform1j4gj3	我們用Terraform部署	Terraform	unseen brand Terraform
+U12	mid_tech	5k4ek7ubuntucp3jp32u/4	這個Ubuntu很穩定	Ubuntu	unseen brand Ubuntu
+U13	acronym	fu/3ru03t86jsonek6g4	請檢查JSON格式	JSON	unseen acronym JSON
+U14	acronym	gk41o4m/4http2tj06gj 	設備用HTTP2傳輸	HTTP2	unseen acronym HTTP2
+U15	punct_mix	welcome! su3cl3>	Welcome! 你好。	Welcome	unseen sentence-initial Welcome + punct
+U16	mid_tech	ji32k7macosg/ ru6xk7	我的macOS升級了	macOS	unseen mixed-case macOS
+U17	mid_tech	fu/3au/4au/6MyVar5k4ek71u04gj4	請命名MyVar這個變數	MyVar	unseen user-cased MyVar preservation
+U18	mid_tech	5k4ek7bugcp3s06vu. 	這個bug很難修	bug	unseen normal lowercase word bug
+U19	mid_common	ji3ap7ul4review294a83	我們要review代碼	review	unseen normal lowercase word review
+U20	mid_common	5k4ek7deadlinecp3rup4	這個deadline很近	deadline	unseen normal lowercase word deadline
+U21	alnum	fu/3g/ ru62l4v3.6	請升級到v3.6	v3.6	unseen decimal version v3.6
+U22	alnum	5k4g4MP42;304	這是MP4檔案	MP4	unseen alnum MP4
+U23	alnum	5k4ek7usb4cp3dj94	這個USB4很快	USB4	unseen alnum USB4
+U24	alnum	ji3ap75 m06cuda13	我們支援CUDA13	CUDA13	unseen alnum CUDA13
+U25	alnum	ji3a93xk7ddr5ru4u4wu3	我買了DDR5記憶體	DDR5	unseen alnum DDR5

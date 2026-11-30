@@ -6,6 +6,7 @@
 //   g++ -std=c++17 -O2 -I engine/common eval/sloth_core_eval.cpp -o /tmp/sloth_core_eval
 // Usage:
 //   /tmp/sloth_core_eval <phonetic_table.tsv> < eval/zh_en_mix_keystrokes.tsv
+#include "casing.h"
 #include "core.h"
 #include "daemon.h"
 #include "display.h"
@@ -49,7 +50,9 @@ static std::set<std::string> loadValidBase(const std::string &path) {
 }
 
 static std::string evalKeys(const Segmenter &segmenter, const std::string &keys,
-                            std::vector<SegTok> &outToks, double &latencyMs) {
+                            std::vector<SegTok> &outToks, double &latencyMs,
+                            int nbest = 1,
+                            std::vector<std::vector<std::string>> *outRunNbest = nullptr) {
     auto t0 = std::chrono::steady_clock::now();
     ComposingCore comp;
     std::string passthroughPrefix;
@@ -60,16 +63,19 @@ static std::string evalKeys(const Segmenter &segmenter, const std::string &keys,
                 comp.commitRunKeepSpace(&segmenter, false);
             } else if (comp.toks.empty()) {
                 passthroughPrefix += ' ';
+            } else if (!comp.toks.back().zh && comp.toks.back().v != " ") {
+                comp.insertToken({false, " "});
             }
             continue;
         }
-        if (segToneMark(c) && !comp.rawKeys.empty()) {
+        if (segToneMark(c) && !comp.rawKeys.empty() &&
+            !segmenter.isAlnumContinuation(comp.rawKeys, c)) {
             comp.rawKeys += c;
-            comp.commitRun(&segmenter, false);
+            comp.commitRun(&segmenter, false, false);
             continue;
         }
         if (auto pit = punctMap().find(c); pit != punctMap().end()) {
-            comp.commitRun(&segmenter, false);
+            comp.commitRun(&segmenter, false, false);
             const int ins = comp.tokCursor < 0
                                 ? static_cast<int>(comp.toks.size())
                                 : comp.tokCursor;
@@ -83,28 +89,57 @@ static std::string evalKeys(const Segmenter &segmenter, const std::string &keys,
             comp.rawKeys += c;
         }
     }
-    comp.commitRun(&segmenter, false);
+    comp.commitRun(&segmenter, false, false);
+    ComposingCore::collapseInitialShorthand(comp.toks);
     outToks = comp.toks;
 
     std::vector<std::string> disp;
     std::string runCtx;
+    std::string prevEnTok;
     std::atomic<int> inflightFd{-1};
     size_t i = 0;
     while (i < comp.toks.size()) {
         if (!comp.toks[i].zh) {
-            disp.push_back(comp.toks[i].v);
-            runCtx += comp.toks[i].v;
+            std::string d = applyCanonicalCasing(
+                comp.toks[i].v, runCtx, prevEnTok, comp.toks[i].forcedEn, false);
+            disp.push_back(d);
+            runCtx += d;
+            if (d != " ") {
+                bool hasAlnum = false;
+                for (unsigned char ch : d) {
+                    if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+                        (ch >= '0' && ch <= '9')) {
+                        hasAlnum = true;
+                        break;
+                    }
+                }
+                if (hasAlnum) prevEnTok = d;
+                else prevEnTok.clear();
+            }
             i++;
             continue;
         }
+        prevEnTok.clear();
         std::vector<std::string> run;
+        std::vector<int> toneless;
         size_t start = i;
         while (i < comp.toks.size() && comp.toks[i].zh) {
+            if (comp.toks[i].anyTone) {
+                toneless.push_back(static_cast<int>(run.size()));
+            }
             run.push_back(comp.toks[i].v);
             i++;
         }
+        std::string rightCtx;
+        for (size_t k = i; k < comp.toks.size() && !comp.toks[k].zh; k++) {
+            rightCtx += comp.toks[k].v;
+        }
         DaemonError err = DaemonError::None;
-        auto sentences = queryDecoder(run, 1, runCtx, inflightFd, err);
+        auto sentences = queryDecoder(run, nbest, runCtx, inflightFd, err, nullptr,
+                                      rightCtx, toneless);
+        if (outRunNbest) {
+            outRunNbest->push_back(sentences);
+        }
         std::vector<std::string> runDisp;
         if (!sentences.empty() && alignDecodedRun(sentences[0], run, runDisp)) {
             runCtx += sentences[0];
@@ -112,6 +147,7 @@ static std::string evalKeys(const Segmenter &segmenter, const std::string &keys,
         } else {
             for (size_t k = start; k < start + run.size(); k++) {
                 disp.push_back(comp.toks[k].v);
+                runCtx += comp.toks[k].v;
             }
         }
     }
@@ -135,6 +171,11 @@ int main(int argc, char **argv) {
     }
     Segmenter segmenter(std::move(validBase));
 
+    int nbest = 1;
+    if (const char *nb = std::getenv("SLOTHD_NBEST")) {
+        nbest = std::max(1, std::atoi(nb));
+    }
+
     std::string line;
     while (std::getline(std::cin, line)) {
         if (line.empty() || line[0] == '#') continue;
@@ -148,7 +189,9 @@ int main(int argc, char **argv) {
 
         std::vector<SegTok> toks;
         double lat = 0;
-        std::string out = evalKeys(segmenter, keys, toks, lat);
+        std::vector<std::vector<std::string>> runNbest;
+        std::string out = evalKeys(segmenter, keys, toks, lat, nbest,
+                                   nbest > 1 ? &runNbest : nullptr);
 
         json jtoks = json::array();
         for (const auto &t : toks) {
@@ -160,6 +203,9 @@ int main(int argc, char **argv) {
             {"latency_ms", lat},
             {"tokens", jtoks},
         };
+        if (nbest > 1) {
+            jout["run_nbest"] = runNbest;
+        }
         std::cout << jout.dump() << "\n";
     }
     return 0;

@@ -117,12 +117,20 @@ sendDaemonRequest(const std::string &req, std::atomic<int> &fdSlot,
 }
 
 inline std::string buildDecodeRequest(const std::vector<std::string> &syllables,
-                                      int n, const std::string &context) {
+                                      int n, const std::string &context,
+                                      const std::string &rightContext = "",
+                                      const std::vector<int> &toneless = {}) {
     json req;
     req["syllables"] = syllables;
     req["n"] = n;
     if (!context.empty()) {
         req["context"] = context;
+    }
+    if (!rightContext.empty()) {
+        req["right_context"] = rightContext;
+    }
+    if (!toneless.empty()) {
+        req["toneless"] = toneless;
     }
     return req.dump() + "\n";
 }
@@ -130,13 +138,16 @@ inline std::string buildDecodeRequest(const std::vector<std::string> &syllables,
 inline std::vector<std::string>
 queryDecoder(const std::vector<std::string> &syllables, int n,
              const std::string &context, std::atomic<int> &fdSlot,
-             DaemonError &err, json *fullOut = nullptr) {
+             DaemonError &err, json *fullOut = nullptr,
+             const std::string &rightContext = "",
+             const std::vector<int> &toneless = {}) {
     if (syllables.empty()) {
         err = DaemonError::Empty;
         return {};
     }
-    return sendDaemonRequest(buildDecodeRequest(syllables, n, context), fdSlot,
-                             err, fullOut);
+    return sendDaemonRequest(
+        buildDecodeRequest(syllables, n, context, rightContext, toneless),
+        fdSlot, err, fullOut);
 }
 
 // Neural next-word: {"predict": "<committed context>", "n": N} -> {"words":
@@ -157,19 +168,28 @@ inline std::vector<std::string> queryPredictor(const std::string &context,
 }
 
 // Decode conditioned on user picks: {"hints": {"2": "在"}}. Synchronous but
-// ~1 ms; a dead daemon fails the connect instantly.
+// ~1 ms (or ~20-45ms with -p reranker); a dead daemon fails the connect instantly.
 inline std::vector<std::string>
 queryDecoderWithHints(const std::vector<std::string> &syllables,
                       const std::map<int, std::string> &hints,
-                      json *fullOut = nullptr) {
+                      json *fullOut = nullptr,
+                      const std::string &context = "",
+                      const std::string &rightContext = "") {
     json req;
     req["syllables"] = syllables;
     req["n"] = 1;
+    req["candidates"] = true;
     json h = json::object();
     for (const auto &[i, ch] : hints) {
         h[std::to_string(i)] = ch;
     }
     req["hints"] = h;
+    if (!context.empty()) {
+        req["context"] = context;
+    }
+    if (!rightContext.empty()) {
+        req["right_context"] = rightContext;
+    }
     std::atomic<int> fd{-1};
     DaemonError err = DaemonError::None;
     return sendDaemonRequest(req.dump() + "\n", fd, err, fullOut);

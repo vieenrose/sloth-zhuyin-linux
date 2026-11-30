@@ -4,6 +4,7 @@
 // keeps selections), no fcitx, no ibus.
 //   g++ -std=c++17 -I . -I ../fcitx5-chewing/src core_test.cpp -o /tmp/ct && /tmp/ct
 #include "assoc.h"
+#include "casing.h"
 #include "core.h"
 #include <cstdio>
 
@@ -245,6 +246,260 @@ int main() {
         CHECK(!alignDecodedRun("你先", {"ㄋㄧˇ", "ㄒㄧㄢ", "ㄅㄚ˙"}, disp) &&
                   disp.empty(),
               "alignDecodedRun: rejects truncated reply");
+    }
+
+    // ---- mixed zh/EN rescore() with mock Decoder ----
+    {
+        struct MockDecoder : public Decoder {
+            std::vector<std::string> lastSyls;
+            std::map<int, std::string> lastHints;
+            std::string lastLeftCtx;
+            std::string lastRightCtx;
+            int calls = 0;
+
+            DecodeResult decode(const std::vector<std::string> &, int,
+                                const std::string &) override {
+                return {};
+            }
+            DecodeResult
+            decodeWithHints(const std::vector<std::string> &syllables,
+                            const std::map<int, std::string> &hints) override {
+                return decodeWithHints(syllables, hints, "", "");
+            }
+            DecodeResult decodeWithHints(const std::vector<std::string> &syllables,
+                                         const std::map<int, std::string> &hints,
+                                         const std::string &context,
+                                         const std::string &rightContext) override {
+                calls++;
+                lastSyls = syllables;
+                lastHints = hints;
+                lastLeftCtx = context;
+                lastRightCtx = rightContext;
+                DecodeResult dr;
+                if (syllables.size() == 2 && syllables[0] == "ㄑㄧㄥˇ") {
+                    dr.sentences = {"請寄"};
+                    dr.candidates = {{"請", "清"}, {"寄", "記"}};
+                } else if (syllables.size() == 2 && syllables[0] == "ㄏㄣˇ") {
+                    dr.sentences = {"很趕"};
+                    dr.candidates = {{"很", "狠"}, {"趕", "感"}};
+                }
+                return dr;
+            }
+            std::vector<std::pair<double, std::string>>
+            phrasesScored(const std::vector<std::string> &, int, int) override {
+                return {};
+            }
+        };
+
+        MockDecoder mock;
+        ChoosingCore c;
+        c.setDecoder(&mock);
+        // "請記email給我"
+        std::vector<std::vector<std::string>> pos = {
+            {"請", "清"}, {"記", "寄"}, {"email"}, {"給"}, {"我", "窩"}};
+        std::vector<std::pair<int, int>> ivals = {
+            {0, 1}, {1, 2}, {2, 7}, {7, 8}, {8, 9}};
+        std::vector<std::string> syls = {"ㄑㄧㄥˇ", "ㄐㄧˋ", "", "ㄍㄟˇ", "ㄨㄛˇ"};
+        std::vector<SegTok> toks = {
+            {true, "ㄑㄧㄥˇ"}, {true, "ㄐㄧˋ"}, {false, "email"},
+            {true, "ㄍㄟˇ"},  {true, "ㄨㄛˇ"}};
+        c.begin(pos, ivals, syls, toks, "請記email給我", 0);
+        c.pickSegment(0); // user confirms 請 at pos 0 -> rescore run 0..1
+        CHECK(mock.calls == 1,
+              "mixed rescore: calls decoder once for run containing userFixed");
+        CHECK(mock.lastSyls == std::vector<std::string>({"ㄑㄧㄥˇ", "ㄐㄧˋ"}),
+              "mixed rescore: passes only the contiguous zh run syllables");
+        CHECK(mock.lastHints.size() == 1 && mock.lastHints.at(0) == "請",
+              "mixed rescore: maps userFixed to run-local hint index");
+        CHECK(mock.lastLeftCtx.empty() && mock.lastRightCtx == "email給我",
+              "mixed rescore: passes right_context across EN boundary");
+        CHECK(c.composedSentence() == "請寄email給我",
+              "mixed rescore: updates untouched position in run (記 -> 寄)");
+        CHECK(c.positions[1][0] == "寄",
+              "mixed rescore: updates candidate ordering for re-scored run");
+
+        // Second run: "這個deadline很感" -> user fixes 很 (pos 3), run-local 0
+        ChoosingCore c2;
+        MockDecoder mock2;
+        c2.setDecoder(&mock2);
+        std::vector<std::vector<std::string>> pos2 = {
+            {"這"}, {"個"}, {"deadline"}, {"很", "狠"}, {"感", "趕"}};
+        std::vector<std::pair<int, int>> ivals2 = {
+            {0, 1}, {1, 2}, {2, 10}, {10, 11}, {11, 12}};
+        std::vector<std::string> syls2 = {"ㄓㄜˋ", "ㄍㄜ˙", "", "ㄏㄣˇ", "ㄍㄢˇ"};
+        std::vector<SegTok> toks2 = {
+            {true, "ㄓㄜˋ"}, {true, "ㄍㄜ˙"}, {false, "deadline"},
+            {true, "ㄏㄣˇ"}, {true, "ㄍㄢˇ"}};
+        c2.begin(pos2, ivals2, syls2, toks2, "這個deadline很感", 3);
+        c2.pickSegment(0); // user confirms 很 at pos 3 (run-local 0)
+        CHECK(mock2.calls == 1 && mock2.lastHints.at(0) == "很",
+              "mixed rescore (2nd run): maps pos 3 to run-local index 0");
+        CHECK(mock2.lastLeftCtx == "這個deadline" && mock2.lastRightCtx.empty(),
+              "mixed rescore (2nd run): passes preceding zh+EN as context");
+        CHECK(c2.composedSentence() == "這個deadline很趕",
+              "mixed rescore (2nd run): updates untouched pos 4 (感 -> 趕)");
+    }
+
+    // ---- anyTone + initial shorthand ---------------------------------------
+    {
+        std::set<std::string> vb = {"ㄉㄧㄢ", "ㄋㄠˇ", "ㄍㄡˋ", "ㄐㄧㄚ"};
+        Segmenter seg(vb);
+
+        ComposingCore c1;
+        c1.rawKeys = "2u0";
+        c1.commitRunKeepSpace(&seg, false);
+        CHECK(c1.toks.size() == 1 && c1.toks[0].zh && !c1.toks[0].anyTone,
+              "anyTone: explicit Space keeps strict Tone-1 (anyTone=false)");
+
+        ComposingCore c2;
+        c2.rawKeys = "2u0sl3";
+        c2.commitRun(&seg, false, false);
+        CHECK(c2.toks.size() == 2 && c2.toks[0].anyTone && !c2.toks[1].anyTone,
+              "anyTone: omitted tone before next syllable sets anyTone=true");
+
+        ComposingCore c3;
+        c3.rawKeys = "2u0";
+        c3.commitRun(&seg, false, false);
+        CHECK(c3.toks.size() == 1 && c3.toks[0].anyTone,
+              "anyTone: Enter commit without trailing Space sets anyTone=true");
+
+        std::vector<SegTok> t09 = {
+            {true, "ㄊㄧㄢ"}, {false, "2"}, {false, " "}, {true, "ㄐㄧㄝˊ"}};
+        ComposingCore::collapseInitialShorthand(t09);
+        CHECK(t09.size() == 3 && t09[1].zh && t09[1].v == "ㄉ" &&
+                  t09[1].anyTone,
+              "initial shorthand: lone '2' + Space between zh collapses to ㄉ(anyTone)");
+
+        std::vector<SegTok> keepNum = {
+            {true, "ㄐㄧㄣ"}, {false, "2026"}, {false, " "}, {true, "ㄋㄧㄢˊ"}};
+        ComposingCore::collapseInitialShorthand(keepNum);
+        CHECK(keepNum.size() == 4 && !keepNum[1].zh && keepNum[1].v == "2026",
+              "initial shorthand: multi-digit 2026 never collapsed");
+    }
+
+    // ---- Anti-regression: 1-letter+tone Zhuyin, pull/full, xut, alnum ------
+    {
+        std::set<std::string> vb = {"ㄩ", "ㄙㄨㄢ", "ㄉㄚ", "ㄒㄩㄢ", "ㄗㄜ",
+                                    "ㄐㄧ", "ㄋㄧㄢ", "ㄌㄧ", "ㄔ", "ㄈㄢ",
+                                    "ㄐㄧㄚ", "ㄨㄛ", "ㄗㄞ", "ㄍㄜ", "ㄨㄟ",
+                                    "ㄅㄢ", "ㄅㄣ"};
+        Segmenter seg(vb);
+        CHECK(!seg.isAlnumContinuation("m", '3'),
+              "isAlnumContinuation: m + 3 is Zhuyin ㄩˇ, not alnum");
+        CHECK(!seg.isAlnumContinuation("m", '4'),
+              "isAlnumContinuation: m + 4 is Zhuyin ㄩˋ, not alnum");
+        CHECK(!seg.isAlnumContinuation("u", '4'),
+              "isAlnumContinuation: u + 4 is Zhuyin ㄧˋ (when ㄧ in vb), not alnum");
+        CHECK(seg.isAlnumContinuation("mp", '3'),
+              "isAlnumContinuation: mp + 3 stays alnum (mp3)");
+        CHECK(seg.isAlnumContinuation("gpt", '4'),
+              "isAlnumContinuation: gpt + 4 stays alnum (gpt4)");
+        CHECK(seg.isAlnumContinuation("v", '3'),
+              "isAlnumContinuation: v + 3 stays alnum (v3.6)");
+        CHECK(seg.isAlnumContinuation("v2.", '4'),
+              "isAlnumContinuation: v2. + 4 stays alnum (v2.4)");
+        CHECK(seg.isAlnumContinuation("h26", '4'),
+              "isAlnumContinuation: h26 + 4 stays alnum (h264)");
+        CHECK(seg.isAlnumContinuation("ipv", '6'),
+              "isAlnumContinuation: ipv + 6 stays alnum (ipv6)");
+
+        // Simulate key-by-key typing of "m4ru42026su06" (預計2026年)
+        ComposingCore n07;
+        for (char c : std::string("m4ru42026su06")) {
+            if (segToneMark(c) && !n07.rawKeys.empty() &&
+                !seg.isAlnumContinuation(n07.rawKeys, c)) {
+                n07.rawKeys += c;
+                n07.commitRun(&seg, false, false);
+            } else {
+                n07.rawKeys += c;
+            }
+        }
+        n07.commitRun(&seg, false, false);
+        CHECK(n07.toks.size() == 4 && n07.toks[0].zh &&
+                  n07.toks[0].v == "ㄩˋ" && n07.toks[1].zh &&
+                  n07.toks[1].v == "ㄐㄧˋ" && !n07.toks[2].zh &&
+                  n07.toks[2].v == "2026" && n07.toks[3].zh &&
+                  n07.toks[3].v == "ㄋㄧㄢˊ",
+              "N07: m4ru42026su06 -> ㄩˋ ㄐㄧˋ 2026 ㄋㄧㄢˊ");
+
+        // Simulate key-by-key typing of "ek7pull request" & "jo4full stack"
+        auto runKeys = [&](const std::string &keys) {
+            ComposingCore c;
+            for (char ch : keys) {
+                if (ch == ' ') {
+                    c.commitRunKeepSpace(&seg, false);
+                } else if (segToneMark(ch) && !c.rawKeys.empty() &&
+                           !seg.isAlnumContinuation(c.rawKeys, ch)) {
+                    c.rawKeys += ch;
+                    c.commitRun(&seg, false, false);
+                } else {
+                    c.rawKeys += ch;
+                }
+            }
+            c.commitRun(&seg, false, false);
+            return c.toks;
+        };
+        auto p02 = runKeys("ek7pull request");
+        CHECK(p02.size() == 4 && p02[0].zh && !p02[1].zh &&
+                  p02[1].v == "pull" && !p02[2].zh && p02[2].v == " " &&
+                  !p02[3].zh && p02[3].v == "request",
+              "P02: pull request after zhuyin stays English");
+        auto p11 = runKeys("jo4full stack");
+        CHECK(p11.size() == 4 && p11[0].zh && !p11[1].zh &&
+                  p11[1].v == "full" && !p11[2].zh && p11[2].v == " " &&
+                  !p11[3].zh && p11[3].v == "stack",
+              "P11: full stack after zhuyin stays English");
+
+        // T02: "ru8 xut z04" -> xut -> ㄌㄧ | ㄔ
+        auto t02 = runKeys("ru8 xut z04");
+        CHECK(t02.size() == 4 && t02[0].v == "ㄐㄧㄚ" && t02[1].zh &&
+                  t02[1].v == "ㄌㄧ" && t02[2].zh && t02[2].v == "ㄔ" &&
+                  t02[3].v == "ㄈㄢˋ",
+              "T02: ru8 xut z04 -> ㄐㄧㄚ ㄌㄧ ㄔ ㄈㄢˋ");
+    }
+
+    // ---- Scoped canonical casing -------------------------------------------
+    {
+        CHECK(applyCanonicalCasing("api", "請問", "") == "API",
+              "casing: acronym api -> API");
+        CHECK(applyCanonicalCasing("python", "我推薦", "") == "Python",
+              "casing: brand python -> Python");
+        CHECK(applyCanonicalCasing("macos", "用", "") == "macOS",
+              "casing: macos -> macOS");
+        CHECK(applyCanonicalCasing("watch", "我買了", "Apple") == "Watch",
+              "casing: Watch after Apple");
+        CHECK(applyCanonicalCasing("watch", "我買了", "") == "watch",
+              "casing: standalone watch stays lowercase");
+        CHECK(applyCanonicalCasing("map", "打開", "Google") == "Map",
+              "casing: Map after Google");
+        CHECK(applyCanonicalCasing("bug", "這個", "") == "bug",
+              "casing: normal word bug stays lowercase mid-sentence");
+        CHECK(applyCanonicalCasing("deadline", "他的", "") == "deadline",
+              "casing: normal word deadline stays lowercase mid-sentence");
+        CHECK(applyCanonicalCasing("hello", "", "") == "Hello",
+              "casing: sentence-initial capitalization at empty ctx");
+        CHECK(applyCanonicalCasing("good", "你好。", "") == "Good",
+              "casing: sentence-initial capitalization after 。");
+        CHECK(applyCanonicalCasing("myvar", "這是", "") == "myvar",
+              "casing: unknown word mid-sentence stays lowercase");
+        CHECK(applyCanonicalCasing("MyVar", "", "") == "MyVar",
+              "casing: explicit user uppercase preserved");
+        CHECK(applyCanonicalCasing("python", "", "", /*forcedEn=*/true) == "python",
+              "casing: Shift passthrough never modified");
+        CHECK(applyCanonicalCasing("python", "", "", false, /*suppress=*/true) ==
+                  "python",
+              "casing: suppressed in password/url/email/terminal");
+
+        ChoosingCore cc;
+        cc.begin({{"我"}, {"Python", "python"}}, {{0, 1}, {1, 7}},
+                 {"ㄨㄛˇ", ""}, {{true, "ㄨㄛˇ"}, {false, "python"}},
+                 "我Python", -1);
+        CHECK(cc.composedSentence() == "我Python",
+              "ChoosingCore: canonical casing is candidate #1");
+        cc.segFocus = 1;
+        cc.pickSegment(1);
+        CHECK(cc.composedSentence() == "我python",
+              "ChoosingCore: raw lowercase is accessible as candidate #2");
     }
 
     printf("\n%s\n", failures ? "FAILURES" : "all passed");

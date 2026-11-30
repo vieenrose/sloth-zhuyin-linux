@@ -30,23 +30,37 @@ Both harnesses cleanly passed the `>= 85–90%` sanity gate. Sloth's single non-
 
 ---
 
-## 3. Overall Benchmark Results (80 Cases): Before Fix vs After Fix vs Gboard
+## 3. Overall Benchmark Results (80 Cases): Before Fix vs After Fix vs Reranker vs Gboard
 
-| Metric | Sloth (Before Fix) | **Sloth (After Fix)** | Gboard (Waydroid) | Delta (After − Gboard) |
-|---|---:|---:|---:|---:|
-| **Normalized Exact Match** *(case-insensitive, CJK↔Latin space-insensitive)* | 66 / 80 (82.5%) | **68 / 80 (85.0%)** | 60 / 80 (75.0%) | **+10.0 pp** |
-| **Strict Exact Match** *(case-sensitive)* | 40 / 80 (50.0%) | **41 / 80 (51.2%)** | **52 / 80 (65.0%)** | −13.8 pp |
-| **Character Accuracy** | 96.0% | **97.1%** | 94.0% | **+3.1 pp** |
-| **Overall CER** | 5.5% | **2.9%** | 6.0% | **−3.1 pp** |
-| **Chinese-Only CER** | 4.7% | **3.3%** | 8.2% | **−4.9 pp** |
-| **English-Span CER** | 2.4% | **1.7%** | 7.2% | **−5.5 pp** |
-| **English Token Precision** | 97.6% (82/84) | **100.0% (84/84)** | 93.7% (74/79) | **+6.3 pp** |
-| **English Token Recall** | 93.2% (82/88) | **95.5% (84/88)** | 84.1% (74/88) | **+11.4 pp** |
-| **English Token F1** | 95.3% | **97.7%** | 88.6% | **+9.1 pp** |
-| **Case Accuracy** *(on matched EN tokens)* | 63.4% | 63.1% | **83.8%** | −20.7 pp |
-| **Pure-Zhuyin FP Switch Rate** | **0.0%** (0/10) | **0.0%** (0/10) | **0.0%** (0/10) | 0.0 pp |
+| Metric | Sloth (Before Fix) | **Sloth (After Fix)** | **Sloth (Reranker `-p`)** | Gboard (Waydroid) | Delta (After − Gboard) |
+|---|---:|---:|---:|---:|---:|
+| **Normalized Exact Match** *(case-insensitive, CJK↔Latin space-insensitive)* | 66 / 80 (82.5%) | **68 / 80 (85.0%)** | 67 / 80 (83.8%) | 60 / 80 (75.0%) | **+10.0 pp** |
+| **Strict Exact Match** *(case-sensitive)* | 40 / 80 (50.0%) | **41 / 80 (51.2%)** | 41 / 80 (51.2%) | **52 / 80 (65.0%)** | −13.8 pp |
+| **Character Accuracy** | 96.0% | **97.1%** | 96.9% | 94.0% | **+3.1 pp** |
+| **Overall CER** | 5.5% | **2.9%** | 3.1% | 6.0% | **−3.1 pp** |
+| **Chinese-Only CER** | 4.7% | **3.3%** | 3.6% | 8.2% | **−4.9 pp** |
+| **English-Span CER** | 2.4% | **1.7%** | **1.7%** | 7.2% | **−5.5 pp** |
+| **English Token Precision** | 97.6% (82/84) | **100.0% (84/84)** | **100.0% (84/84)** | 93.7% (74/79) | **+6.3 pp** |
+| **English Token Recall** | 93.2% (82/88) | **95.5% (84/88)** | **95.5% (84/88)** | 84.1% (74/88) | **+11.4 pp** |
+| **English Token F1** | 95.3% | **97.7%** | **97.7%** | 88.6% | **+9.1 pp** |
+| **Case Accuracy** *(on matched EN tokens)* | 63.4% | 63.1% | 63.1% | **83.8%** | −20.7 pp |
+| **Pure-Zhuyin FP Switch Rate** | **0.0%** (0/10) | **0.0%** (0/10) | **0.0%** (0/10) | **0.0%** (0/10) | 0.0 pp |
+| **Latency (Median / p95)** | — | **11.2 / 17.6 ms** | 11.7 / 81.0 ms | *464.8 / 499.3 ms\** | — |
 
-> **Latency Note (Non-Comparable Harnesses):** Sloth IME measures pure engine + `slothd_slothe` IPC time (**11.2 ms median**, **17.6 ms p95**). Gboard's **464.8 ms median** (**499.3 ms p95**) includes Waydroid `adb shell input keyevent` IPC and Android UI settle time, so latency is not an apples-to-apples engine comparison.
+> **Latency & Memory Note:** Sloth IME measures pure engine + `slothd_slothe` IPC time (**11.2 ms median / 17.6 ms p95** without `-p`; **11.7 ms median / 81.0 ms p95** with `pred_q35_60m-q4.gguf` reranker, **~90 MiB RSS** — confident unhinted runs skip `pred_ctx` with ~0 ms overhead). \*Gboard's **464.8 ms median** (**499.3 ms p95**) includes Waydroid `adb shell input keyevent` IPC and Android UI settle time, so latency is not an apples-to-apples engine comparison.
+
+### 3.1 Reranker (`pred_q35_60m-q4.gguf`) Observations & Rescore Benchmark
+
+1. **80-Case Unhinted Eval (`SLOTHD_SOCKET=/tmp/slothd_rerank_test.sock`):**
+   - `pure_zh` sanity gate: **9/10 (90.0%)** exact, **98.9%** char accuracy, **0.0%** FP switch (`Z04`: `這臺電腦的速度很快`).
+   - Key watched cases: `C02` (`請記email給我`), `C05` (`這個deadline很敢`), `A10` (`連上vpn在測試`), `P08` (`他帶著apple watch`), `I04` (`email我已經記了`), `I05` (`review過了在合併`). The 60M `pred_q35_60m-q4` model is too small to reliably override `slothe-t-12m` on unhinted homophones (`I05` `再合併` → `在合併` regressed by 1 case).
+2. **Hint-Conditioned Rescore / Re-adjustment Benchmark (18 Sentences: 12 `pure_zh` + 6 `mixed`):**
+   - **Re-adjustment Success Rate:** **14 / 18 (77.8%)** (median **110.9 ms**, p95 **213.0 ms**).
+   - Notable wins where fixing 1 character re-adjusted adjacent homophones:
+     - `R01`: `在測試` → hint(`1=測`) → **`再測試`**
+     - `R10`: `全力義務` → hint(`2=義`) → **`權利義務`**
+     - `R13`: `請記` + `right_context="email給我"` → hint(`0=請`) → **`請寄`**
+   - Remaining 4 misses (`R14` `很感`→`很敢`, `R15` `我已經記了`, `R16` `在測試`, `R17` `帶著`) reflect the 60M predictor's capacity limits on those specific collocations.
 
 ---
 

@@ -9,6 +9,7 @@
 #ifndef _FCITX5_CHEWING_SEGMENT_H_
 #define _FCITX5_CHEWING_SEGMENT_H_
 
+#include "casing.h"
 #include "zhuyin.h"
 #include <algorithm>
 #include <cctype>
@@ -21,7 +22,12 @@ namespace sloth {
 struct SegTok {
     bool zh;        // zhuyin syllable (v = bopomofo, tone mark included) …
     std::string v;  // … or literal English/number run
-    bool operator==(const SegTok &o) const { return zh == o.zh && v == o.v; }
+    bool anyTone = false;
+    bool forcedEn = false;
+    bool operator==(const SegTok &o) const {
+        return zh == o.zh && v == o.v && anyTone == o.anyTone &&
+               forcedEn == o.forcedEn;
+    }
 };
 
 // Common English words (+ loanwords used in zh/en code-switch) so the DP
@@ -33,13 +39,13 @@ inline const std::set<std::string> &segmentWords() {
             "a about after all also am an and any api app are as at back be "
             "because been best big but buy by call can check code come could data "
             "day deal do does done down driving each email end even every "
-            "file find first for free from get go good google great group "
+            "file find first for free from full get go good google great group "
             "had happy has have he help her here hey hi him his hot hour how "
             "i if in info is issue it its just keyword know last let like "
             "line link list live login look mail make man many may me "
             "meeting more most my need new next no not note now number of "
             "off ok on one online only open or order other our out over page "
-            "part people php play please post python read really right run "
+            "part people php play please post pull python read really right run "
             "same say search see server service she should show sir site so "
             "some sorry sound support sure system take team tech test text "
             "than thank thanks that the their them then there these they "
@@ -80,7 +86,8 @@ public:
     explicit Segmenter(std::set<std::string> validBase)
         : validBase_(std::move(validBase)) {}
 
-    std::vector<SegTok> segment(const std::string &keys) const {
+    std::vector<SegTok> segment(const std::string &keys, bool prevZh = false,
+                                bool explicitSpace = true) const {
         const int n = static_cast<int>(keys.size());
         struct Node {
             double cost = 0;
@@ -100,37 +107,62 @@ public:
                 dp[j].toks.push_back(std::move(tok));
             }
         };
+        auto isDigit = [](char c) { return c >= '0' && c <= '9'; };
         for (int i = 0; i < n; i++) {
             if (!dp[i].set) continue;
-            for (const auto &s : zhAt(keys, i)) {
-                double c = s.hard ? (s.syms >= 2 ? 1.0 : 2.6)
-                                  : (s.syms >= 2 ? 3.0 : 4.2);
-                if (s.typo) c += 1.5;
-                // A known English word (segmentWords()) followed by a valid
-                // non-typo Zhuyin syllable (e.g. check + u = check + ㄧ)
-                // should split instead of forming an unknown token ("checku").
-                if (dp[i].endedWithDict && !s.typo) {
-                    c = std::min(c, 2.7);
+            const bool isDecimalDot =
+                (keys[i] == '.' && i > 0 && isDigit(keys[i - 1]) &&
+                 i + 1 < n && isDigit(keys[i + 1]));
+            if (!isDecimalDot) {
+                for (const auto &s : zhAt(keys, i)) {
+                    double c = s.hard ? (s.syms >= 2 ? 1.0 : 2.6)
+                                      : (s.syms >= 2 ? 3.0 : 4.2);
+                    if (s.typo) c += 1.5;
+                    // A known English word (segmentWords()) followed by a valid
+                    // non-typo Zhuyin syllable (e.g. check + u = check + ㄧ)
+                    // should split instead of forming an unknown token ("checku").
+                    if (dp[i].endedWithDict && !s.typo) {
+                        c = std::min(c, 2.7);
+                    }
+                    const bool nextIsSpace =
+                        (i + s.len < n && keys[i + s.len] == ' ');
+                    const bool anyTone =
+                        !s.hasTone &&
+                        ((i + s.len < n && !nextIsSpace) ||
+                         (i + s.len == n && !explicitSpace));
+                    relax(i + s.len, dp[i].cost + c,
+                          {true, s.v, anyTone, false}, i);
                 }
-                relax(i + s.len, dp[i].cost + c, {true, s.v}, i);
+            } else {
+                // digit.digit (e.g. v2.4, 3.14): keep . + digit literal instead
+                // of Zhuyin ㄡˋ.
+                relax(i + 2, dp[i].cost + 0.5, {false, keys.substr(i, 2)}, i);
             }
             if (isAlnum(keys[i])) {
                 for (int j = i + 1; j <= n && isAlnum(keys[j - 1]); j++) {
-                    // Stop English extension from swallowing a trailing Zhuyin
-                    // tone digit (3/4/6/7) after a letter (e.g. deadlineg4 ->
-                    // deadline + ㄕˋ), while preserving multi-digit tokens
-                    // (h264, 2026, test123) and single-digit merges (ipv + 6).
-                    if (segToneMark(keys[j - 1]) && j - i >= 2 &&
-                        !(keys[j - 2] >= '0' && keys[j - 2] <= '9')) {
-                        break;
-                    }
                     std::string seg = keys.substr(i, j - i);
                     const int L = j - i;
                     std::string lower = seg;
                     std::transform(lower.begin(), lower.end(), lower.begin(),
                                    [](unsigned char ch) { return std::tolower(ch); });
+                    const bool protectedAlnum = isProtectedEnglishOrAlnum(lower);
+                    // Stop English extension from swallowing a trailing Zhuyin
+                    // tone digit (3/4/6/7) after a letter (e.g. deadlineg4 ->
+                    // deadline + ㄕˋ), while preserving multi-digit tokens
+                    // (h264, 2026, test123), single-digit merges (ipv + 6),
+                    // and canonical alnum tokens (mp3, gpt4, usb4).
+                    // Never allow a 1-letter + tone-digit valid Zhuyin syllable
+                    // (e.g. m3=ㄩˇ, m4=ㄩˋ, u3=ㄧˇ, u4=ㄧˋ, j3=ㄨˇ, j4=ㄨˋ)
+                    // to be stolen as an alphanumeric English token.
+                    if (segToneMark(keys[j - 1]) && j - i >= 2 &&
+                        !(keys[j - 2] >= '0' && keys[j - 2] <= '9') &&
+                        (isValid1LetterZhuyinTone(keys[i], keys[j - 1], L) ||
+                         !protectedAlnum)) {
+                        break;
+                    }
                     const bool isDict =
-                        L >= 3 && segmentWords().count(lower) > 0;
+                        (L >= 3 && segmentWords().count(lower) > 0) ||
+                        protectedAlnum;
                     const double disc = isDict ? 3.0 : 0.0;
                     const double cost =
                         dp[i].cost +
@@ -203,20 +235,70 @@ public:
         // through single-letter syllables (hello=ㄘ|ㄍㄠ|ㄠ|ㄟ, app, api) stay
         // English.
         std::vector<SegTok> refined;
-        for (auto &t : out) {
+        auto hasToneSuffix = [](const std::string &syl) {
+            static const char *const tones[] = {"ˊ", "ˇ", "ˋ", "˙"};
+            for (const char *t : tones) {
+                const size_t tl = std::char_traits<char>::length(t);
+                if (syl.size() >= tl &&
+                    syl.compare(syl.size() - tl, tl, t) == 0) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        for (size_t idx = 0; idx < out.size(); idx++) {
+            auto &t = out[idx];
             if (!t.zh) {
+                std::string lowerTok = t.v;
+                std::transform(lowerTok.begin(), lowerTok.end(),
+                               lowerTok.begin(),
+                               [](unsigned char ch) { return std::tolower(ch); });
+                if (isProtectedEnglishOrAlnum(lowerTok)) {
+                    refined.push_back(std::move(t));
+                    continue;
+                }
                 if (auto w = wholeSyllable(t.v); !w.empty()) {
-                    refined.push_back({true, std::move(w)});
+                    const bool isLast = (idx + 1 == out.size());
+                    const bool at =
+                        !hasToneSuffix(w) && (!isLast || !explicitSpace);
+                    refined.push_back({true, std::move(w), at, false});
                     continue;
                 }
                 auto syls = fullZhParse(t.v);
                 bool confident = syls.size() >= 2;
+                bool hasMultiSym = false;
                 for (const auto &s : syls) {
-                    if (symCount(s) < 2) confident = false;
+                    int sc = symCount(s);
+                    if (sc < 2) confident = false;
+                    if (sc >= 2) hasMultiSym = true;
                 }
-                if (confident) {
-                    for (auto &s : syls) {
-                        refined.push_back({true, std::move(s)});
+                bool adjZhParse = false;
+                if (!confident && syls.size() >= 2 && hasMultiSym &&
+                    t.v.size() <= 8) {
+                    bool hasUpper = false;
+                    std::string lower = t.v;
+                    for (unsigned char ch : t.v) {
+                        if (ch >= 'A' && ch <= 'Z') hasUpper = true;
+                    }
+                    std::transform(lower.begin(), lower.end(), lower.begin(),
+                                   [](unsigned char ch) { return std::tolower(ch); });
+                    const bool leftZh =
+                        refined.empty() ? prevZh : refined.back().zh;
+                    const bool rightEn =
+                        (idx + 1 < out.size() && !out[idx + 1].zh);
+                    if (!hasUpper && leftZh && !rightEn &&
+                        !segmentWords().count(lower) &&
+                        !isProtectedEnglishOrAlnum(lower)) {
+                        adjZhParse = true;
+                    }
+                }
+                if (confident || adjZhParse) {
+                    for (size_t k = 0; k < syls.size(); k++) {
+                        const bool isLast =
+                            (k + 1 == syls.size() && idx + 1 == out.size());
+                        const bool at = !isLast || !explicitSpace;
+                        refined.push_back(
+                            {true, std::move(syls[k]), at, false});
                     }
                     continue;
                 }
@@ -226,12 +308,69 @@ public:
         return refined;
     }
 
+    // Returns true if tone digit `c` (3/4/6/7) should be kept in `rawKeys`
+    // as part of an active alphanumeric/decimal token (e.g. v2.4, h264, gpt4).
+    bool isAlnumContinuation(const std::string &rawKeys, char c) const {
+        if (rawKeys.empty() || !segToneMark(c)) return false;
+        const size_t n = rawKeys.size();
+        if (n >= 2 && rawKeys[n - 1] == '.' && rawKeys[n - 2] >= '0' &&
+            rawKeys[n - 2] <= '9') {
+            return true;
+        }
+        if (rawKeys.back() >= '0' && rawKeys.back() <= '9') {
+            bool hasLetterOrDot = false;
+            for (char ch : rawKeys) {
+                if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+                    ch == '.') {
+                    hasLetterOrDot = true;
+                    break;
+                }
+            }
+            if (hasLetterOrDot) {
+                for (int len = 1; len <= 3 && len <= static_cast<int>(n);
+                     len++) {
+                    std::string sub = rawKeys.substr(n - len, len);
+                    std::string bopo;
+                    bool ok = true;
+                    for (char ch : sub) {
+                        auto it = dachenMap().find(ch);
+                        if (it == dachenMap().end()) {
+                            ok = false;
+                            break;
+                        }
+                        bopo += it->second.first;
+                    }
+                    if (ok && validBase_.count(bopo) &&
+                        !(len == 1 && sub[0] >= '0' && sub[0] <= '9')) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+        }
+        if (rawKeys.size() == 1 &&
+            isValid1LetterZhuyinTone(rawKeys[0], c, 2)) {
+            return false;
+        }
+        std::string cand = rawKeys + c;
+        std::transform(cand.begin(), cand.end(), cand.begin(),
+                       [](unsigned char ch) { return std::tolower(ch); });
+        return isProtectedEnglishOrAlnum(cand);
+    }
+
 private:
     struct ZhCand {
         int len, syms;
         std::string v;
-        bool hard, typo;
+        bool hard, typo, hasTone;
     };
+
+    bool isValid1LetterZhuyinTone(char first, char tone, int len) const {
+        if (len != 2 || !segToneMark(tone)) return false;
+        auto it = dachenMap().find(first);
+        return it != dachenMap().end() &&
+               validBase_.count(it->second.first) > 0;
+    }
 
     static bool isAlnum(char c) {
         return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') ||
@@ -263,12 +402,12 @@ private:
                 // soft (expensive) — otherwise it gets carved out of number
                 // literals (2024-01-15, COVID-19, 3-5). A tone digit still
                 // marks it hard (204=ㄉㄢˋ) via the toned variant below.
-                res.push_back({L + 1, L + 1, bopo, dig && letter, false});
-                if (tk) res.push_back({L + 2, L + 1, bopo + tk, true, false});
+                res.push_back({L + 1, L + 1, bopo, dig && letter, false, false});
+                if (tk) res.push_back({L + 2, L + 1, bopo + tk, true, false, true});
             } else if (tk) {
                 // typo tolerance: unknown base + tone = zhuyin intent; the
                 // decoder repairs it (model-scored edit-distance-1).
-                res.push_back({L + 2, L + 1, bopo + tk, true, true});
+                res.push_back({L + 2, L + 1, bopo + tk, true, true, true});
             }
         }
         return res;

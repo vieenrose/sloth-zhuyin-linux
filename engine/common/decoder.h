@@ -40,12 +40,26 @@ public:
     virtual DecodeResult decode(const std::vector<std::string> &syllables,
                                 int n, const std::string &context) = 0;
 
+    virtual DecodeResult decode(const std::vector<std::string> &syllables,
+                                int n, const std::string &context,
+                                const std::vector<int> & /*toneless*/) {
+        return decode(syllables, n, context);
+    }
+
     // Decode conditioned on the user's fixed picks (position -> chosen char);
     // used by ChoosingCore::rescore() to re-rank the untouched segments.
     // == queryDecoderWithHints(). Returns n=1 + re-ranked per-position lists.
     virtual DecodeResult
     decodeWithHints(const std::vector<std::string> &syllables,
                     const std::map<int, std::string> &hints) = 0;
+
+    virtual DecodeResult
+    decodeWithHints(const std::vector<std::string> &syllables,
+                    const std::map<int, std::string> &hints,
+                    const std::string & /*context*/,
+                    const std::string & /*rightContext*/) {
+        return decodeWithHints(syllables, hints);
+    }
 
     // Model-ranked 2-char phrase candidates covering positions (at, at+1) with
     // their joint probabilities, best-first. == queryPhrasesScored().
