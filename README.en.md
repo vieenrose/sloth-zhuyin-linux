@@ -64,19 +64,19 @@ reads hyperparameters from the GGUF, so swapping the file swaps the model.
 Ceiling = 微軟新注音 / 自然輸入法; floor = libchewing. Method and sourcing in
 [docs/COMPARISON.md](docs/COMPARISON.md), [docs/EVAL.md](docs/EVAL.md).
 
-**Mixed zh/EN vs. Gboard (160-case benchmark):** 160 programmatically verified cases across 12 categories ([`eval/zh_en_deep_keystrokes.tsv`](eval/zh_en_deep_keystrokes.tsv)), plus 25 unseen stress cases ([`eval/zh_en_unseen_stress.tsv`](eval/zh_en_unseen_stress.tsv)) — full methodology and per-category breakdown in [`eval/zh_en_deep_report.md`](eval/zh_en_deep_report.md):
+**Mixed zh/EN vs. Gboard (160-case benchmark):** 160 programmatically verified cases across 12 categories ([`eval/zh_en_deep_keystrokes.tsv`](eval/zh_en_deep_keystrokes.tsv)), plus 25 unseen stress cases ([`eval/zh_en_unseen_stress.tsv`](eval/zh_en_unseen_stress.tsv)) and 13 false-correction traps ([`eval/zh_en_false_correction_traps.tsv`](eval/zh_en_false_correction_traps.tsv)) — full methodology and per-category breakdown in [`eval/zh_en_deep_report.md`](eval/zh_en_deep_report.md):
 
 | Benchmark | **Sloth 12M** | Sloth 25M | Gboard (Waydroid) |
 |---|---|---|---|
-| Normalized Exact Match *(case/CJK-space-insensitive)* | **79.4%** (127/160) | 76.2% (122/160) | 57.5% (92/160) |
-| Strict Exact Match *(case-sensitive)* | **68.1%** (109/160) | 65.6% (105/160) | 50.6% (81/160) |
-| Character Accuracy (CER) | **97.0%** (3.1%) | 96.7% (3.4%) | 90.1% (10.8%) |
+| Normalized Exact Match *(case/CJK-space-insensitive)* | **85.6%** (137/160) | 82.5% (132/160) | 57.5% (92/160) |
+| Strict Exact Match *(case-sensitive)* | **74.4%** (119/160) | 71.9% (115/160) | 50.6% (81/160) |
+| Character Accuracy (CER) | **97.7%** (2.3%) | 97.5% (2.5%) | 90.1% (10.8%) |
 | English Token F1 / Case Accuracy | **94.4% / 84.5%** | **94.4% / 84.5%** | 80.3% / 82.1% |
 | Clause-aware Punctuation (`punct_mix`, 14) | 13/14 (99.5%) | **14/14 (100.0%)** | 2/14 (82.1%) |
 | Alphanumeric (`alnum`, 12) | **11/12** | 8/12 | 0/12 |
-| Typo / Dropped-tone (`typo_zh`, 10) | 4/10 *(6/6 dropped tones recovered)* | 4/10 | **7/10** |
+| Typo / Dropped-tone (`typo_zh`, 10 / 20 head-to-head) | **8/10 · 17/20 (85.0%)** | 8/10 · 16/20 (80.0%) | 7/10 · 12/20 (60.0%) |
 
-McNemar head-to-head (`12M` vs. Gboard): **48 vs. 13** discordant wins (**3.69×**); `11.1 ms` median / `27.5 MiB` RSS on 12M.
+McNemar head-to-head (`12M` vs. Gboard): **51 vs. 6** discordant wins (**8.50×**); `13.4 ms` median / `27.5 MiB` RSS on 12M; **20/25 (80.0%)** on unseen stress and **0%** false rewrites across 13 traps.
 
 ## Why ternary
 
@@ -147,7 +147,7 @@ Both models are fully reproducible from public materials; every number maps to a
 - [x] **Predictor v2.1**: 6.1M-line retrain (exposed a second benchmark leak — the old 47.3 was memorization; honest new model is 7× better) + PTT/Dcard register fine-tune (+68% relative chat top-1); shipped drop-in
 - [x] **v0.2.0 released**: `.apk` (12M bundled) + `.deb`; full two-model weights (enc 12M/25M + dec 60M, GGUF+fp32) on [HF](https://huggingface.co/Luigi/sloth-ime-models); README/model card now measured-numbers-only
 - [x] ~~KD-on-ternary~~: tested, **not shipped** — homophone +5 (89%, best recorded) but 免選字 −6 (78%, a stable ceiling even +12ep); KD overlaps label smoothing as a regularizer. See docs/ARCH-REVIEW.md
-- [x] **Mixed zh/EN, casing, typo tolerance & hints rescore**: dropped-tone (`anyTone`) + DL-1 typo repair, scoped canonical casing (with raw lowercase cand #2 and terminal/URL/password guards), `alnum`/punctuation fixes, and `hints`-conditioned `rescore()` via `slothd -p` (**79.4%** norm / **68.1%** strict exact vs Gboard **57.5% / 50.6%** on 160-case benchmark; [`eval/zh_en_deep_report.md`](eval/zh_en_deep_report.md))
+- [x] **Mixed zh/EN, casing, typo tolerance & hints rescore**: dropped-tone (`anyTone`) + DL-1 typo repair, contextual initial shorthand, Taiwan `台/臺` preference, gated missing-final repair, scoped canonical casing (with raw lowercase cand #2 and terminal/URL/password guards), `alnum`/punctuation fixes, and `hints`-conditioned `rescore()` via `slothd -p` (**85.6%** norm / **74.4%** strict exact vs Gboard **57.5% / 50.6%** on 160-case benchmark, plus **17/20 vs 12/20** on `typo_zh`; [`eval/zh_en_deep_report.md`](eval/zh_en_deep_report.md))
 - [ ] **Char-hints v2 (document context)**: the hinted model is trained and validated on clean held-out — document context *does* help (**+2.4%** whole-sentence), but the win is small and only for long-form, so it's deferred (not worth plumbing through all 4 frontends yet)
 - [ ] Wire neural next-word into the frontend candidate bars (fcitx5/IBus/Android; Android needs llama.cpp JNI + the 60M Q4 bundled)
 - [ ] Android hardware-keyboard polish; regular desktop packages

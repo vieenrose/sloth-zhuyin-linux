@@ -59,19 +59,19 @@ cd sloth-zhuyin-linux
 天花板是微軟新注音／自然輸入法,樓板是 libchewing。量法與對照見
 [docs/COMPARISON.md](docs/COMPARISON.md)、[docs/EVAL.md](docs/EVAL.md)。
 
-**中英混打 vs. Gboard（160 題基準測試）：** 涵蓋 12 類共 160 題經程式驗證的鍵序（[`eval/zh_en_deep_keystrokes.tsv`](eval/zh_en_deep_keystrokes.tsv)），外加 25 題未見壓力測試（[`eval/zh_en_unseen_stress.tsv`](eval/zh_en_unseen_stress.tsv)），完整方法與各類細項見 [`eval/zh_en_deep_report.md`](eval/zh_en_deep_report.md)：
+**中英混打 vs. Gboard（160 題基準測試）：** 涵蓋 12 類共 160 題經程式驗證的鍵序（[`eval/zh_en_deep_keystrokes.tsv`](eval/zh_en_deep_keystrokes.tsv)），外加 25 題未見壓力測試（[`eval/zh_en_unseen_stress.tsv`](eval/zh_en_unseen_stress.tsv)）與 13 題誤改陷阱測試（[`eval/zh_en_false_correction_traps.tsv`](eval/zh_en_false_correction_traps.tsv)），完整方法與各類細項見 [`eval/zh_en_deep_report.md`](eval/zh_en_deep_report.md)：
 
 | 基準 | **Sloth 12M** | Sloth 25M | Gboard (Waydroid) |
 |---|---|---|---|
-| 正規化整句全對 *(不分大小寫與中日英空白)* | **79.4%** (127/160) | 76.2% (122/160) | 57.5% (92/160) |
-| 嚴格整句全對 *(區分大小寫)* | **68.1%** (109/160) | 65.6% (105/160) | 50.6% (81/160) |
-| 字元準確率 (CER) | **97.0%** (3.1%) | 96.7% (3.4%) | 90.1% (10.8%) |
+| 正規化整句全對 *(不分大小寫與中日英空白)* | **85.6%** (137/160) | 82.5% (132/160) | 57.5% (92/160) |
+| 嚴格整句全對 *(區分大小寫)* | **74.4%** (119/160) | 71.9% (115/160) | 50.6% (81/160) |
+| 字元準確率 (CER) | **97.7%** (2.3%) | 97.5% (2.5%) | 90.1% (10.8%) |
 | 英文 Token F1 / 大小寫準確率 | **94.4% / 84.5%** | **94.4% / 84.5%** | 80.3% / 82.1% |
 | 依句型標點全半形 (`punct_mix`, 14) | 13/14 (99.5%) | **14/14 (100.0%)** | 2/14 (82.1%) |
 | 英數混排 (`alnum`, 12) | **11/12** | 8/12 | 0/12 |
-| 筆誤／漏聲調 (`typo_zh`, 10) | 4/10 *(6/6 漏聲調皆還原)* | 4/10 | **7/10** |
+| 筆誤／漏聲調 (`typo_zh`, 10 / 20 題對比) | **8/10 · 17/20 (85.0%)** | 8/10 · 16/20 (80.0%) | 7/10 · 12/20 (60.0%) |
 
-McNemar 一對一比較（`12M` vs. Gboard）：不一致勝場 **48 對 13**（**3.69×**）；12M 中位數延遲 `11.1 ms`／RSS `27.5 MiB`。
+McNemar 一對一比較（`12M` vs. Gboard）：不一致勝場 **51 對 6**（**8.50×**）；12M 中位數延遲 `13.4 ms`／RSS `27.5 MiB`；25 題未見壓力測試 **20/25 (80.0%)**、13 題誤改陷阱 **0%** 誤改。
 
 ## 為什麼是「三值」模型
 
@@ -132,7 +132,7 @@ ggml 前向:桌面走 native daemon、Android 走 NDK arm64、瀏覽器走多執
 - [x] **預測模型 v2.1**:6.1M 句重訓(揭露第二次基準沾染:舊 47.3 實為記憶,新模型誠實 7×)+ PTT/Dcard 語域微調(聊天 +68% 相對 top-1);drop-in 出貨
 - [x] **v0.2.0 發佈**:`.apk`(12M 內建)+ `.deb`;雙模型權重(enc 12M/25M + dec 60M,GGUF+fp32)齊上 [HF](https://huggingface.co/Luigi/sloth-ime-models);README/模型卡全面改為實測數據
 - [x] ~~KD-on-ternary~~:已測,**不出貨**——同音 +5(89%,歷來最佳)但免選字 -6(78%,+12ep 加訓仍為天花板);蒸餾與 label smoothing 正則重疊,詳見 docs/ARCH-REVIEW.md
-- [x] **中英混打、大小寫、筆誤容錯與 hints 重評**：漏聲調（`anyTone`）＋ DL-1 鍵位修正、情境式標準大小寫（原小寫保留第 2 候選，且終端機／網址／密碼欄位自動停用）、英數／標點修補與 `slothd -p` 條件式整句重調整（160 題基準正規化 **79.4%**／嚴格 **68.1%**，勝過 Gboard **57.5%／50.6%**；[`eval/zh_en_deep_report.md`](eval/zh_en_deep_report.md)）
+- [x] **中英混打、大小寫、筆誤容錯與 hints 重評**：漏聲調（`anyTone`）＋ DL-1 鍵位修正、情境式聲母簡拼、台灣標準字體 `台/臺` 偏好、嚴格閘控缺韻尾修補、情境式標準大小寫（原小寫保留第 2 候選，且終端機／網址／密碼欄位自動停用）、英數／標點修補與 `slothd -p` 條件式整句重調整（160 題基準正規化 **85.6%**／嚴格 **74.4%**，勝過 Gboard **57.5%／50.6%**，`typo_zh` **17/20 vs 12/20**；[`eval/zh_en_deep_report.md`](eval/zh_en_deep_report.md)）
 - [ ] **字提示 v2(文件語境)**:帶字提示模型已訓練並在乾淨 held-out 驗證——文件語境確實有用(整句 **+2.4%**),但幅度小、僅長文受益,暫緩接線至四前端
 - [ ] 前端 UI 接上神經聯想(fcitx5/IBus/Android 候選列;Android 需捆 llama.cpp JNI + 60M Q4)
 - [ ] Android 實體鍵盤完善;桌面套件常態發佈
