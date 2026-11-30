@@ -23,8 +23,8 @@ models.
 | | |
 |---|---|
 | **Whole-sentence conversion** | 微軟新注音-style live conversion; no picking word-by-word |
-| **Auto zh/en** | No mode key: type `我用python寫程式` straight through — a segmenter decides |
-| **Typo repair** | Impossible syllables get fixed by the model |
+| **Auto zh/en** | No mode key: type `我用python寫程式` straight through — DP segmenter handles inline English, scoped brand/acronym/sentence-initial casing (raw lowercase kept as cand #2; Shift passthrough verbatim), alphanumeric tokens, and clause-aware punctuation |
+| **Typo repair** | Dropped-tone (`anyTone`) recovery, DL-1 key-slip repair, and `hints`-conditioned whole-sentence re-adjustment when you correct a character |
 | **Next-word suggestions** | After you commit (tap-to-chain on mobile, ⇧1-9 on desktop) |
 | **Fully offline** | 9.7 MB model runs on-device — no cloud, no telemetry |
 
@@ -64,6 +64,20 @@ reads hyperparameters from the GGUF, so swapping the file swaps the model.
 Ceiling = 微軟新注音 / 自然輸入法; floor = libchewing. Method and sourcing in
 [docs/COMPARISON.md](docs/COMPARISON.md), [docs/EVAL.md](docs/EVAL.md).
 
+**Mixed zh/EN vs. Gboard (160-case benchmark):** 160 programmatically verified cases across 12 categories ([`eval/zh_en_deep_keystrokes.tsv`](eval/zh_en_deep_keystrokes.tsv)), plus 25 unseen stress cases ([`eval/zh_en_unseen_stress.tsv`](eval/zh_en_unseen_stress.tsv)) — full methodology and per-category breakdown in [`eval/zh_en_deep_report.md`](eval/zh_en_deep_report.md):
+
+| Benchmark | **Sloth 12M** | Sloth 25M | Gboard (Waydroid) |
+|---|---|---|---|
+| Normalized Exact Match *(case/CJK-space-insensitive)* | **79.4%** (127/160) | 76.2% (122/160) | 57.5% (92/160) |
+| Strict Exact Match *(case-sensitive)* | **68.1%** (109/160) | 65.6% (105/160) | 50.6% (81/160) |
+| Character Accuracy (CER) | **97.0%** (3.1%) | 96.7% (3.4%) | 90.1% (10.8%) |
+| English Token F1 / Case Accuracy | **94.4% / 84.5%** | **94.4% / 84.5%** | 80.3% / 82.1% |
+| Clause-aware Punctuation (`punct_mix`, 14) | 13/14 (99.5%) | **14/14 (100.0%)** | 2/14 (82.1%) |
+| Alphanumeric (`alnum`, 12) | **11/12** | 8/12 | 0/12 |
+| Typo / Dropped-tone (`typo_zh`, 10) | 4/10 *(6/6 dropped tones recovered)* | 4/10 | **7/10** |
+
+McNemar head-to-head (`12M` vs. Gboard): **48 vs. 13** discordant wins (**3.69×**); `11.1 ms` median / `27.5 MiB` RSS on 12M.
+
 ## Why ternary
 
 <p align="center"><img src="docs/score_vs_latency.png" width="600" alt="Quality vs on-device latency (BOOX SD662): historical projection chart; measured numbers in the text below (12M ternary 9.3ms@4t / 15.8ms@2t)"></p>
@@ -93,7 +107,7 @@ vocab so *next word = one forward* (measured 8.5 ms/word on BOOX). Deploys via
 the official llama.cpp qwen35 GGUF path. Currently **v2.1 (Taiwan-chat register
 fine-tune: PTT/Dcard)** — chat held-out next-word 18.3 top-1 / 31.2 top-5 (v2:
 10.9/21.2, +68% relative), general text 33.5/45.2 unchanged. (The original
-47.3/75.8 was leak-inflated; history in docs/ARCH-REVIEW.md.) Live in the desktop daemon (`slothd -p`); frontend candidate-bar wiring
+47.3/75.8 was leak-inflated; history in docs/ARCH-REVIEW.md.) Live in the desktop daemon (`slothd -p`, enabled in `packaging/slothd.service`), where it also powers `hints`-conditioned whole-sentence re-adjustment (`rescore()`) when you correct a character in pure-Zhuyin or mixed zh/EN text; frontend candidate-bar wiring
 is in progress (today's 聯想 is served by the shared bigram engine).
 
 The split mirrors the latency budget: conversion sits on the **per-keystroke**
@@ -133,6 +147,7 @@ Both models are fully reproducible from public materials; every number maps to a
 - [x] **Predictor v2.1**: 6.1M-line retrain (exposed a second benchmark leak — the old 47.3 was memorization; honest new model is 7× better) + PTT/Dcard register fine-tune (+68% relative chat top-1); shipped drop-in
 - [x] **v0.2.0 released**: `.apk` (12M bundled) + `.deb`; full two-model weights (enc 12M/25M + dec 60M, GGUF+fp32) on [HF](https://huggingface.co/Luigi/sloth-ime-models); README/model card now measured-numbers-only
 - [x] ~~KD-on-ternary~~: tested, **not shipped** — homophone +5 (89%, best recorded) but 免選字 −6 (78%, a stable ceiling even +12ep); KD overlaps label smoothing as a regularizer. See docs/ARCH-REVIEW.md
+- [x] **Mixed zh/EN, casing, typo tolerance & hints rescore**: dropped-tone (`anyTone`) + DL-1 typo repair, scoped canonical casing (with raw lowercase cand #2 and terminal/URL/password guards), `alnum`/punctuation fixes, and `hints`-conditioned `rescore()` via `slothd -p` (**79.4%** norm / **68.1%** strict exact vs Gboard **57.5% / 50.6%** on 160-case benchmark; [`eval/zh_en_deep_report.md`](eval/zh_en_deep_report.md))
 - [ ] **Char-hints v2 (document context)**: the hinted model is trained and validated on clean held-out — document context *does* help (**+2.4%** whole-sentence), but the win is small and only for long-form, so it's deferred (not worth plumbing through all 4 frontends yet)
 - [ ] Wire neural next-word into the frontend candidate bars (fcitx5/IBus/Android; Android needs llama.cpp JNI + the 60M Q4 bundled)
 - [ ] Android hardware-keyboard polish; regular desktop packages

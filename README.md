@@ -19,8 +19,8 @@
 | | |
 |---|---|
 | **整句免選字** | 微軟新注音式即打即轉,不用逐字挑 |
-| **中英自動切換** | 不用切模式:`我用python寫程式` 直接打,切分器自動判斷 |
-| **打錯也救得回** | 不合法的音節由模型自動修正 |
+| **中英自動切換** | 不用切模式：`我用python寫程式` 直接打，DP 切分器自動處理行內英文、情境式品牌／縮寫／句首大小寫（原小寫保留為第 2 候選；Shift 英數模式原樣直通）、英數混排與依句型判斷的全半形標點 |
+| **打錯也救得回** | 漏聲調（`anyTone`）還原、DL-1 鍵位筆誤修正，以及改選單字時以 `hints` 重新調整整句 |
 | **聯想接詞** | 上字後預測下一個詞(行動點選、桌面 ⇧1-9) |
 | **完全離線** | 9.7 MB 模型本機執行,零雲端、零遙測 |
 
@@ -59,6 +59,20 @@ cd sloth-zhuyin-linux
 天花板是微軟新注音／自然輸入法,樓板是 libchewing。量法與對照見
 [docs/COMPARISON.md](docs/COMPARISON.md)、[docs/EVAL.md](docs/EVAL.md)。
 
+**中英混打 vs. Gboard（160 題基準測試）：** 涵蓋 12 類共 160 題經程式驗證的鍵序（[`eval/zh_en_deep_keystrokes.tsv`](eval/zh_en_deep_keystrokes.tsv)），外加 25 題未見壓力測試（[`eval/zh_en_unseen_stress.tsv`](eval/zh_en_unseen_stress.tsv)），完整方法與各類細項見 [`eval/zh_en_deep_report.md`](eval/zh_en_deep_report.md)：
+
+| 基準 | **Sloth 12M** | Sloth 25M | Gboard (Waydroid) |
+|---|---|---|---|
+| 正規化整句全對 *(不分大小寫與中日英空白)* | **79.4%** (127/160) | 76.2% (122/160) | 57.5% (92/160) |
+| 嚴格整句全對 *(區分大小寫)* | **68.1%** (109/160) | 65.6% (105/160) | 50.6% (81/160) |
+| 字元準確率 (CER) | **97.0%** (3.1%) | 96.7% (3.4%) | 90.1% (10.8%) |
+| 英文 Token F1 / 大小寫準確率 | **94.4% / 84.5%** | **94.4% / 84.5%** | 80.3% / 82.1% |
+| 依句型標點全半形 (`punct_mix`, 14) | 13/14 (99.5%) | **14/14 (100.0%)** | 2/14 (82.1%) |
+| 英數混排 (`alnum`, 12) | **11/12** | 8/12 | 0/12 |
+| 筆誤／漏聲調 (`typo_zh`, 10) | 4/10 *(6/6 漏聲調皆還原)* | 4/10 | **7/10** |
+
+McNemar 一對一比較（`12M` vs. Gboard）：不一致勝場 **48 對 13**（**3.69×**）；12M 中位數延遲 `11.1 ms`／RSS `27.5 MiB`。
+
 ## 為什麼是「三值」模型
 
 <p align="center"><img src="docs/score_vs_latency.png" width="600" alt="品質 vs 裝置端延遲(BOOX SD662),全部實測:12M 三值 9.3ms 同音84,勝 12M int8(13.3ms/82)與 4M int8;25M 三值 18.5ms/86"></p>
@@ -81,7 +95,7 @@ kernel),不需要 bitnet.cpp。(舊版 README 的「約 9ms」是投影值;上�
 架構(Gated DeltaNet 線性注意力 + 每 4 層一層全注意力,遞迴 O(1)/步、免
 KV cache),詞片詞表讓「下一個詞 = 一次前向」(BOOX 實測 8.5ms/詞)。經
 llama.cpp 官方 qwen35 GGUF 路徑部署。目前為 **v2.1(台灣聊天語域微調:PTT/Dcard)**——聊天 held-out 次詞 top-1 18.3 / top-5 31.2(v2 為 10.9/21.2,相對 +68%),一般語料 33.5/45.2 持平。(最初的 47.3/75.8 為沾染值;沿革見 docs/ARCH-REVIEW.md。)
-桌面 daemon 已上線(`slothd -p`);前端候選列接線中,現行聯想由共用 bigram
+桌面 daemon 已上線（`slothd -p`，已預設啟用於 `packaging/slothd.service`），同時支援使用者改選單字後的 `hints` 條件式整句重評（`rescore()`，純注音與中英混排皆適用）；前端候選列接線中，現行聯想由共用 bigram
 引擎供應。
 
 兩顆模型分工正好對應延遲預算:轉換在**每個按鍵**的關鍵路徑上(預算最緊),
@@ -118,6 +132,7 @@ ggml 前向:桌面走 native daemon、Android 走 NDK arm64、瀏覽器走多執
 - [x] **預測模型 v2.1**:6.1M 句重訓(揭露第二次基準沾染:舊 47.3 實為記憶,新模型誠實 7×)+ PTT/Dcard 語域微調(聊天 +68% 相對 top-1);drop-in 出貨
 - [x] **v0.2.0 發佈**:`.apk`(12M 內建)+ `.deb`;雙模型權重(enc 12M/25M + dec 60M,GGUF+fp32)齊上 [HF](https://huggingface.co/Luigi/sloth-ime-models);README/模型卡全面改為實測數據
 - [x] ~~KD-on-ternary~~:已測,**不出貨**——同音 +5(89%,歷來最佳)但免選字 -6(78%,+12ep 加訓仍為天花板);蒸餾與 label smoothing 正則重疊,詳見 docs/ARCH-REVIEW.md
+- [x] **中英混打、大小寫、筆誤容錯與 hints 重評**：漏聲調（`anyTone`）＋ DL-1 鍵位修正、情境式標準大小寫（原小寫保留第 2 候選，且終端機／網址／密碼欄位自動停用）、英數／標點修補與 `slothd -p` 條件式整句重調整（160 題基準正規化 **79.4%**／嚴格 **68.1%**，勝過 Gboard **57.5%／50.6%**；[`eval/zh_en_deep_report.md`](eval/zh_en_deep_report.md)）
 - [ ] **字提示 v2(文件語境)**:帶字提示模型已訓練並在乾淨 held-out 驗證——文件語境確實有用(整句 **+2.4%**),但幅度小、僅長文受益,暫緩接線至四前端
 - [ ] 前端 UI 接上神經聯想(fcitx5/IBus/Android 候選列;Android 需捆 llama.cpp JNI + 60M Q4)
 - [ ] Android 實體鍵盤完善;桌面套件常態發佈
