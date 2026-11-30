@@ -106,6 +106,37 @@ int main(int argc, char **argv) {
         // key (3/4/6/7) is NOT English context, so 這兒/女兒 still parse.
         {"5k4-", "zh:ㄓㄜˋ | zh:ㄦ", "trailing ㄦ preserved (這兒)"},
         {"sm3-6", "zh:ㄋㄩˇ | zh:ㄦˊ", "ㄦˊ preserved between tone digits (女兒)"},
+        // Bug 1: trailing toned zhuyin syllable not swallowed into unknown EN
+        {"deadlineg4", "en:deadline | zh:ㄕˋ",
+         "Bug 1: deadlineg4 splits before toned syllable g4"},
+        {"slackj3", "en:slack | zh:ㄨˇ",
+         "Bug 1: unknown EN + toned 1-sym zhuyin splits cleanly"},
+        // Bug 1 anti-regression: legitimate alphanumeric EN tokens preserved
+        {"v2", "en:v2", "alphanumeric v2 stays English"},
+        {"h264", "en:h264", "alphanumeric h264 stays English"},
+        {"b2b", "en:b2b", "alphanumeric b2b stays English"},
+        {"2026", "en:2026", "numeric 2026 stays English"},
+        {"ipv6", "en:ipv6", "alphanumeric ipv6 stays English"},
+        // Bug 2: known EN word followed by 1-symbol zhuyin splits cleanly
+        {"checku", "en:check | zh:ㄧ",
+         "Bug 2: checku splits into check + ㄧ"},
+        {"testu", "en:test | zh:ㄧ",
+         "Bug 2: testu splits into test + ㄧ"},
+        // Bug 2 anti-regression: longer EN words with dict prefixes stay whole
+        {"checking", "en:checking", "checking never falsely split"},
+        {"checkout", "en:checkout", "checkout never falsely split"},
+        {"update", "en:update", "update never falsely split"},
+        {"android", "en:android", "android never falsely split"},
+        {"testing", "en:testing", "testing never falsely split"},
+        {"without", "en:without", "without never falsely split"},
+        {"python", "en:python", "python never falsely split"},
+        {"github", "en:github", "github never falsely split"},
+        {"download", "en:download", "download never falsely split"},
+        {"network", "en:network", "network never falsely split"},
+        // pure_zh anti-regression
+        {"5j4upgjbj4z83", "zh:ㄓㄨˋ | zh:ㄧㄣ | zh:ㄕㄨ | zh:ㄖㄨˋ | zh:ㄈㄚˇ",
+         "pure_zh 注音輸入法 stays 100% zhuyin"},
+        {"upjo6", "zh:ㄧㄣ | zh:ㄨㄟˊ", "pure_zh 因為 stays 100% zhuyin"},
     };
     for (const auto &[keys, want, desc] : T) {
         std::string got = show(seg, keys);

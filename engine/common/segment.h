@@ -31,7 +31,7 @@ inline const std::set<std::string> &segmentWords() {
     static const std::set<std::string> w = [] {
         const char *list =
             "a about after all also am an and any api app are as at back be "
-            "because been best big but buy by call can code come could data "
+            "because been best big but buy by call can check code come could data "
             "day deal do does done down driving each email end even every "
             "file find first for free from get go good google great group "
             "had happy has have he help her here hey hi him his hot hour how "
@@ -86,13 +86,16 @@ public:
             double cost = 0;
             std::vector<SegTok> toks;
             bool set = false;
+            bool endedWithDict = false;
         };
         std::vector<Node> dp(n + 1);
         dp[0].set = true;
-        auto relax = [&](int j, double cost, SegTok tok, int from) {
+        auto relax = [&](int j, double cost, SegTok tok, int from,
+                         bool dictWord = false) {
             if (!dp[j].set || cost < dp[j].cost) {
                 dp[j].set = true;
                 dp[j].cost = cost;
+                dp[j].endedWithDict = dictWord;
                 dp[j].toks = dp[from].toks;
                 dp[j].toks.push_back(std::move(tok));
             }
@@ -103,21 +106,36 @@ public:
                 double c = s.hard ? (s.syms >= 2 ? 1.0 : 2.6)
                                   : (s.syms >= 2 ? 3.0 : 4.2);
                 if (s.typo) c += 1.5;
+                // A known English word (segmentWords()) followed by a valid
+                // non-typo Zhuyin syllable (e.g. check + u = check + ㄧ)
+                // should split instead of forming an unknown token ("checku").
+                if (dp[i].endedWithDict && !s.typo) {
+                    c = std::min(c, 2.7);
+                }
                 relax(i + s.len, dp[i].cost + c, {true, s.v}, i);
             }
             if (isAlnum(keys[i])) {
                 for (int j = i + 1; j <= n && isAlnum(keys[j - 1]); j++) {
+                    // Stop English extension from swallowing a trailing Zhuyin
+                    // tone digit (3/4/6/7) after a letter (e.g. deadlineg4 ->
+                    // deadline + ㄕˋ), while preserving multi-digit tokens
+                    // (h264, 2026, test123) and single-digit merges (ipv + 6).
+                    if (segToneMark(keys[j - 1]) && j - i >= 2 &&
+                        !(keys[j - 2] >= '0' && keys[j - 2] <= '9')) {
+                        break;
+                    }
                     std::string seg = keys.substr(i, j - i);
                     const int L = j - i;
                     std::string lower = seg;
                     std::transform(lower.begin(), lower.end(), lower.begin(),
                                    [](unsigned char ch) { return std::tolower(ch); });
-                    const double disc =
-                        (L >= 3 && segmentWords().count(lower)) ? 3.0 : 0.0;
+                    const bool isDict =
+                        L >= 3 && segmentWords().count(lower) > 0;
+                    const double disc = isDict ? 3.0 : 0.0;
                     const double cost =
                         dp[i].cost +
                         std::max(0.9, 1 + 0.6 * L + (L == 1 ? 1.5 : 0.0) - disc);
-                    relax(j, cost, {false, seg}, i);
+                    relax(j, cost, {false, seg}, i, isDict);
                 }
             }
             if (!isAlnum(keys[i]) && !dachenMap().count(keys[i]) &&

@@ -470,6 +470,7 @@ struct SlothImpl {
             while (i < toks.size() && !workerStop.load()) {
                 if (!toks[i].zh) {
                     disp.push_back(toks[i].v);
+                    runCtx += toks[i].v;
                     i++;
                     continue;
                 }
@@ -481,15 +482,11 @@ struct SlothImpl {
                 }
                 DaemonError err = DaemonError::None;
                 auto sentences = queryDecoder(run, 1, runCtx, inflightFd, err);
+                std::vector<std::string> runDisp;
                 if (!sentences.empty() &&
-                    utf8Length(sentences[0]) == run.size()) {
-                    const std::string &sent = sentences[0];
-                    runCtx += sent;
-                    for (size_t k = 0, off = 0; k < run.size(); k++) {
-                        size_t len = utf8SeqLen(sent[off]);
-                        disp.push_back(sent.substr(off, len));
-                        off += len;
-                    }
+                    alignDecodedRun(sentences[0], run, runDisp)) {
+                    runCtx += sentences[0];
+                    disp.insert(disp.end(), runDisp.begin(), runDisp.end());
                 } else {
                     allOk = false;
                     for (size_t k = start; k < start + run.size(); k++) {
@@ -650,11 +647,13 @@ struct SlothImpl {
                 // `sentence += tok.v` dropped the spaces the user typed
                 // between words: "web app" -> "webapp").
                 std::vector<std::string> disp;
+                std::string runCtx = context;
                 bool ok = true;
                 size_t i = 0;
                 while (i < toks.size() && !workerStop.load()) {
                     if (!toks[i].zh) {
                         disp.push_back(toks[i].v);
+                        runCtx += toks[i].v;
                         i++;
                         continue;
                     }
@@ -664,15 +663,12 @@ struct SlothImpl {
                         i++;
                     }
                     auto sentences =
-                        queryDecoder(run, 1, "", inflightFd, err);
+                        queryDecoder(run, 1, runCtx, inflightFd, err);
+                    std::vector<std::string> runDisp;
                     if (!sentences.empty() &&
-                        utf8Length(sentences[0]) == run.size()) {
-                        const std::string &sent = sentences[0];
-                        for (size_t k = 0, off = 0; k < run.size(); k++) {
-                            size_t len = utf8SeqLen(sent[off]);
-                            disp.push_back(sent.substr(off, len));
-                            off += len;
-                        }
+                        alignDecodedRun(sentences[0], run, runDisp)) {
+                        runCtx += sentences[0];
+                        disp.insert(disp.end(), runDisp.begin(), runDisp.end());
                     } else {
                         ok = false;
                         break;

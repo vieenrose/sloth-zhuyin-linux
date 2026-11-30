@@ -399,6 +399,7 @@ void ChewingEngine::scheduleLiveDecode(InputContext *ic) {
         while (i < toks.size() && !workerStop_.load()) {
             if (!toks[i].zh) {
                 disp.push_back(toks[i].v);
+                runCtx += toks[i].v;
                 i++;
                 continue;
             }
@@ -411,15 +412,11 @@ void ChewingEngine::scheduleLiveDecode(InputContext *ic) {
             DaemonError err = DaemonError::None;
             auto sentences =
                 sloth::queryDecoder(run, 1, runCtx, inflightFd_, err);
+            std::vector<std::string> runDisp;
             if (!sentences.empty() &&
-                utf8::lengthValidated(sentences[0]) == run.size()) {
-                const std::string &sent = sentences[0];
-                runCtx += sent;
-                for (size_t k = 0, off = 0; k < run.size(); k++) {
-                    size_t len = utf8::ncharByteLength(sent.begin() + off, 1);
-                    disp.push_back(sent.substr(off, len));
-                    off += len;
-                }
+                sloth::alignDecodedRun(sentences[0], run, runDisp)) {
+                runCtx += sentences[0];
+                disp.insert(disp.end(), runDisp.begin(), runDisp.end());
             } else { // daemon down / bad reply: bopomofo for this run
                 allOk = false;
                 for (size_t k = start; k < start + run.size(); k++) {
@@ -574,11 +571,13 @@ void ChewingEngine::startDecode(InputContext *ic, bool commitDirect) {
             // dropped the spaces the user typed between words: "web app" ->
             // "webapp").
             std::vector<std::string> disp;
+            std::string runCtx = context;
             bool ok = true;
             size_t i = 0;
             while (i < toks.size() && !workerStop_.load()) {
                 if (!toks[i].zh) {
                     disp.push_back(toks[i].v);
+                    runCtx += toks[i].v;
                     i++;
                     continue;
                 }
@@ -588,15 +587,12 @@ void ChewingEngine::startDecode(InputContext *ic, bool commitDirect) {
                     i++;
                 }
                 auto sentences =
-                    sloth::queryDecoder(run, 1, "", inflightFd_, err);
+                    sloth::queryDecoder(run, 1, runCtx, inflightFd_, err);
+                std::vector<std::string> runDisp;
                 if (!sentences.empty() &&
-                    utf8::lengthValidated(sentences[0]) == run.size()) {
-                    const std::string &sent = sentences[0];
-                    for (size_t k = 0, off = 0; k < run.size(); k++) {
-                        size_t len = utf8::ncharByteLength(sent.begin() + off, 1);
-                        disp.push_back(sent.substr(off, len));
-                        off += len;
-                    }
+                    sloth::alignDecodedRun(sentences[0], run, runDisp)) {
+                    runCtx += sentences[0];
+                    disp.insert(disp.end(), runDisp.begin(), runDisp.end());
                 } else {
                     ok = false;
                     break;

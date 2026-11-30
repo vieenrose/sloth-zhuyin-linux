@@ -51,6 +51,44 @@ inline std::vector<std::string> splitUtf8(const std::string &s) {
     return out;
 }
 
+// Align a decoded sentence `sent` to its input syllable `run` (one display
+// string per syllable). Normally each syllable decodes to 1 UTF-8 char, but an
+// unmapped syllable (e.g. toneless ㄕㄟ) is passed through verbatim by the
+// daemon as multiple UTF-8 codepoints. Matching `run[k]` verbatim before
+// falling back to 1 UTF-8 char keeps alignment intact instead of discarding
+// the whole decoded sentence as a length mismatch.
+inline bool alignDecodedRun(const std::string &sent,
+                            const std::vector<std::string> &run,
+                            std::vector<std::string> &outDisp) {
+    outDisp.clear();
+    outDisp.reserve(run.size());
+    size_t off = 0;
+    for (size_t k = 0; k < run.size(); k++) {
+        if (off >= sent.size()) {
+            outDisp.clear();
+            return false;
+        }
+        if (!run[k].empty() &&
+            sent.compare(off, run[k].size(), run[k]) == 0) {
+            outDisp.push_back(run[k]);
+            off += run[k].size();
+        } else {
+            size_t len = utf8SeqLen(sent[off]);
+            if (off + len > sent.size()) {
+                outDisp.clear();
+                return false;
+            }
+            outDisp.push_back(sent.substr(off, len));
+            off += len;
+        }
+    }
+    if (off != sent.size()) {
+        outDisp.clear();
+        return false;
+    }
+    return true;
+}
+
 // ---- zh/en display joining ------------------------------------------------
 
 inline bool isAsciiRun(const std::string &v) {

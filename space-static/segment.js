@@ -18,7 +18,7 @@
 // substring (code=ㄏㄟ+de, api=ㄇㄣ+i). Not exhaustive — the Shift English mode
 // covers the rest.
 export const WORDS = new Set(('a about after all also am an and any api app are as at back be '+
-'because been best big but buy by call can code come could data day deal do does done down '+
+'because been best big but buy by call can check code come could data day deal do does done down '+
 'driving each email end even every file find first for free from get go good google great '+
 'group had happy has have he help her here hey hi him his hot hour how i if in info is issue it '+
 'its just keyword know last let like line link list live login look mail make man many may me '+
@@ -81,16 +81,20 @@ export function makeSegmenter(DACHEN, TONEK, validBase, words=WORDS){
   const symCount = s => [...s].length; // toneless syllable: chars = symbols
   return function segment(keys){
     const n=keys.length;
-    const dp=new Array(n+1).fill(null); dp[0]={cost:0,toks:[]};
-    const relax=(j,cost,tok,from)=>{ if(!dp[j]||cost<dp[j].cost) dp[j]={cost,toks:[...dp[from].toks,tok]}; };
+    const dp=new Array(n+1).fill(null); dp[0]={cost:0,toks:[],dict:false};
+    const relax=(j,cost,tok,from,dict=false)=>{ if(!dp[j]||cost<dp[j].cost) dp[j]={cost,toks:[...dp[from].toks,tok],dict}; };
     for(let i=0;i<n;i++){
       if(!dp[i]) continue;
-      for(const s of zhAt(keys,i))                       // zhuyin syllable
+      for(const s of zhAt(keys,i)){                       // zhuyin syllable
         // hard (tone/digit) syllables are cheap; soft (pure-letter) ones are
         // expensive so they don't get carved out of English words (model, world)
-        relax(i+s.len, dp[i].cost + (s.hard ? (s.syms>=2?1.0:2.6) : (s.syms>=2?3.0:4.2)) + (s.typo?1.5:0), {t:'zh',v:s.v}, i);
+        let c = (s.hard ? (s.syms>=2?1.0:2.6) : (s.syms>=2?3.0:4.2)) + (s.typo?1.5:0);
+        if(dp[i].dict && !s.typo) c = Math.min(c, 2.7);
+        relax(i+s.len, dp[i].cost + c, {t:'zh',v:s.v}, i);
+      }
       if(isAlnum(keys[i]))                               // English run (each length)
         for(let j=i+1;j<=n && isAlnum(keys[j-1]);j++){
+          if(TONEK[keys[j-1]] && j-i>=2 && !isDigit(keys[j-2])) break;
           const seg=keys.slice(i,j), L=j-i;
           // per-char cost; lone letters penalized (a 1-char English token in
           // zhuyin is almost always a mis-segmentation, e.g. api); known words
@@ -98,9 +102,10 @@ export function makeSegmenter(DACHEN, TONEK, validBase, words=WORDS){
           // substring (code) — but the cost is floored so short dict words
           // ('or','is') can't become negative-cost chain fodder that the DP
           // strings together to undercut honest segmentations (7w|or|ld).
-          const disc=(L>=3 && words.has(seg.toLowerCase()))?3:0;
+          const isDict=(L>=3 && words.has(seg.toLowerCase()));
+          const disc=isDict?3:0;
           const cost=dp[i].cost + Math.max(0.9, 1 + 0.6*L + (L===1?1.5:0) - disc);
-          relax(j, cost, {t:'en',v:seg}, i);
+          relax(j, cost, {t:'en',v:seg}, i, isDict);
         }
       if(!isAlnum(keys[i]) && !DACHEN[keys[i]] && !TONEK[keys[i]]) // stray symbol
         relax(i+1, dp[i].cost + 1.5, {t:'en',v:keys[i]}, i);

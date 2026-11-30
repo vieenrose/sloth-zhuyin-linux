@@ -300,6 +300,7 @@ public:
         for (size_t i = 0; i < toks.size();) {
             if (!toks[i].zh) {
                 disp.push_back(toks[i].v);
+                runCtx += toks[i].v;
                 i++;
                 continue;
             }
@@ -312,8 +313,9 @@ public:
             // bar from sentence alternates to the 字 char strip.
             const bool tailRun = (i == toks.size());
             auto res = dec_->decode(run, tailRun ? kLiveNBest : 1, runCtx);
+            std::vector<std::string> runDisp;
             if (!res.sentences.empty() &&
-                utf8Length(res.sentences[0]) == run.size()) {
+                alignDecodedRun(res.sentences[0], run, runDisp)) {
                 const std::string &s = res.sentences[0];
                 if (wholeBuffer) nbest = res.sentences;
                 else if (tailRun) { tailSents = res.sentences; tailStart = start; }
@@ -327,11 +329,7 @@ public:
                     lastIdx = static_cast<int>(toks.size()) - 1;
                 }
                 runCtx += s;
-                for (size_t k = 0, off = 0; k < run.size(); k++) {
-                    size_t len = utf8SeqLen(s[off]);
-                    disp.push_back(s.substr(off, len));
-                    off += len;
-                }
+                disp.insert(disp.end(), runDisp.begin(), runDisp.end());
             } else {
                 allOk = false;
                 for (size_t k = start; k < start + run.size(); k++)

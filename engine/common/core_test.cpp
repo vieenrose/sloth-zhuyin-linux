@@ -230,6 +230,23 @@ int main() {
               "punct: new English clause after a terminator is halfwidth");
     }
 
+    // ---- alignDecodedRun (partial decode / unmapped syllable fallback) ----
+    {
+        std::vector<std::string> disp;
+        CHECK(alignDecodedRun("你先ㄕㄟ吧",
+                              {"ㄋㄧˇ", "ㄒㄧㄢ", "ㄕㄟ", "ㄅㄚ˙"}, disp) &&
+                  disp == std::vector<std::string>({"你", "先", "ㄕㄟ", "吧"}),
+              "alignDecodedRun: preserves unmapped multi-char syllable without dumping whole run");
+        CHECK(alignDecodedRun("我在寫程式",
+                              {"ㄨㄛˇ", "ㄗㄞˋ", "ㄒㄧㄝˇ", "ㄔㄥˊ", "ㄕˋ"},
+                              disp) &&
+                  disp == std::vector<std::string>({"我", "在", "寫", "程", "式"}),
+              "alignDecodedRun: normal 1-char-per-syllable run");
+        CHECK(!alignDecodedRun("你先", {"ㄋㄧˇ", "ㄒㄧㄢ", "ㄅㄚ˙"}, disp) &&
+                  disp.empty(),
+              "alignDecodedRun: rejects truncated reply");
+    }
+
     printf("\n%s\n", failures ? "FAILURES" : "all passed");
     return failures ? 1 : 0;
 }

@@ -1,0 +1,3350 @@
+{
+  "gate_only": false,
+  "cases": [
+    {
+      "id": "Z01",
+      "category": "pure_zh",
+      "keys": "rup wu0 wu0 fu4cp3cl3",
+      "expected": "今天天氣很好",
+      "english_tokens": [],
+      "note": "standard pure Zhuyin control"
+    },
+    {
+      "id": "Z02",
+      "category": "pure_zh",
+      "keys": "ji3y94ru8 xu3t z04",
+      "expected": "我在家裡吃飯",
+      "english_tokens": [],
+      "note": "standard pure Zhuyin control"
+    },
+    {
+      "id": "Z03",
+      "category": "pure_zh",
+      "keys": "fu/3jp4su3rul4gp6ak7au/6y4",
+      "expected": "請問你叫什麼名字",
+      "english_tokens": [],
+      "note": "neutral tone + polite question"
+    },
+    {
+      "id": "Z04",
+      "category": "pure_zh",
+      "keys": "5k4w962u04sl32k7nj42j4cp3dj94",
+      "expected": "這台電腦的速度很快",
+      "english_tokens": [],
+      "note": "contains 電腦 (2u0sl3) and 速度"
+    },
+    {
+      "id": "Z05",
+      "category": "pure_zh",
+      "keys": "up jo4g6ru0 1j4e.4nji3u3vu0 cjo6ru8 ",
+      "expected": "因為時間不夠所以先回家",
+      "english_tokens": [],
+      "note": "contains 因為 (up j6) and 時間"
+    },
+    {
+      "id": "Z06",
+      "category": "pure_zh",
+      "keys": "ji3ap7au/6wu0 u fu3fm4ck d8 zo ",
+      "expected": "我們明天一起去喝咖啡",
+      "english_tokens": [],
+      "note": "conversational pure Zhuyin"
+    },
+    {
+      "id": "Z07",
+      "category": "pure_zh",
+      "keys": "fu/31; ji3ru03t865k4zp41l4el4",
+      "expected": "請幫我檢查這份報告",
+      "english_tokens": [],
+      "note": "work pure Zhuyin"
+    },
+    {
+      "id": "Z08",
+      "category": "pure_zh",
+      "keys": "5j4up gj bj4z835p 2k7cp3cl3m/4",
+      "expected": "注音輸入法真的很好用",
+      "english_tokens": [],
+      "note": "tricky upgj (音輸) prefix"
+    },
+    {
+      "id": "Z09",
+      "category": "pure_zh",
+      "keys": "5k4ek7jp4wu6u.32u03djp4s06",
+      "expected": "這個問題有點困難",
+      "english_tokens": [],
+      "note": "common conversational"
+    },
+    {
+      "id": "Z10",
+      "category": "pure_zh",
+      "keys": "5. ai4ji3vu;3fm4q86g0 d04c93",
+      "expected": "週末我想去爬山看海",
+      "english_tokens": [],
+      "note": "weekend pure Zhuyin"
+    },
+    {
+      "id": "E01",
+      "category": "pure_en",
+      "keys": "hello world",
+      "expected": "hello world",
+      "english_tokens": [
+        "hello",
+        "world"
+      ],
+      "note": "classic 2-word greeting"
+    },
+    {
+      "id": "E02",
+      "category": "pure_en",
+      "keys": "good morning",
+      "expected": "good morning",
+      "english_tokens": [
+        "good",
+        "morning"
+      ],
+      "note": "common 2-word greeting"
+    },
+    {
+      "id": "E03",
+      "category": "pure_en",
+      "keys": "thank you",
+      "expected": "thank you",
+      "english_tokens": [
+        "thank",
+        "you"
+      ],
+      "note": "common 2-word thanks"
+    },
+    {
+      "id": "E04",
+      "category": "pure_en",
+      "keys": "happy birthday",
+      "expected": "happy birthday",
+      "english_tokens": [
+        "happy",
+        "birthday"
+      ],
+      "note": "common 2-word wish"
+    },
+    {
+      "id": "E05",
+      "category": "pure_en",
+      "keys": "see you tomorrow",
+      "expected": "see you tomorrow",
+      "english_tokens": [
+        "see",
+        "you",
+        "tomorrow"
+      ],
+      "note": "3-word farewell"
+    },
+    {
+      "id": "E06",
+      "category": "pure_en",
+      "keys": "machine learning",
+      "expected": "machine learning",
+      "english_tokens": [
+        "machine",
+        "learning"
+      ],
+      "note": "2-word tech phrase"
+    },
+    {
+      "id": "E07",
+      "category": "pure_en",
+      "keys": "open source",
+      "expected": "open source",
+      "english_tokens": [
+        "open",
+        "source"
+      ],
+      "note": "2-word tech phrase"
+    },
+    {
+      "id": "E08",
+      "category": "pure_en",
+      "keys": "artificial intelligence",
+      "expected": "artificial intelligence",
+      "english_tokens": [
+        "artificial",
+        "intelligence"
+      ],
+      "note": "2-word long phrase"
+    },
+    {
+      "id": "M01",
+      "category": "mid_tech",
+      "keys": "ji3y94m/4pythonvu,3t/6g4",
+      "expected": "我在用Python寫程式",
+      "english_tokens": [
+        "Python"
+      ],
+      "note": "mid-sentence language"
+    },
+    {
+      "id": "M02",
+      "category": "mid_tech",
+      "keys": "ji3m/4dockerql3linux",
+      "expected": "我用Docker跑Linux",
+      "english_tokens": [
+        "Docker",
+        "Linux"
+      ],
+      "note": "two tech terms"
+    },
+    {
+      "id": "M03",
+      "category": "mid_tech",
+      "keys": "5k4ek7reactcp3cl3m/4",
+      "expected": "這個React很好用",
+      "english_tokens": [
+        "React"
+      ],
+      "note": "mid-sentence framework"
+    },
+    {
+      "id": "M04",
+      "category": "mid_tech",
+      "keys": "1; ji3t86u vu84google",
+      "expected": "幫我查一下Google",
+      "english_tokens": [
+        "Google"
+      ],
+      "note": "mid-sentence brand"
+    },
+    {
+      "id": "M05",
+      "category": "mid_tech",
+      "keys": "rup wu0 ul4d9 github",
+      "expected": "今天要開GitHub",
+      "english_tokens": [
+        "GitHub"
+      ],
+      "note": "mid-sentence platform"
+    },
+    {
+      "id": "M06",
+      "category": "mid_tech",
+      "keys": "fu/3jp4ji3ul4m/4claude",
+      "expected": "請問我要用Claude",
+      "english_tokens": [
+        "Claude"
+      ],
+      "note": "mid-sentence AI name"
+    },
+    {
+      "id": "M07",
+      "category": "mid_tech",
+      "keys": "ji3e; a93xk7vup iphone",
+      "expected": "我剛買了新iPhone",
+      "english_tokens": [
+        "iPhone"
+      ],
+      "note": "mid-sentence product"
+    },
+    {
+      "id": "M08",
+      "category": "mid_tech",
+      "keys": "j03g;4d04netflix2u04u/3",
+      "expected": "晚上看Netflix電影",
+      "english_tokens": [
+        "Netflix"
+      ],
+      "note": "mid-sentence streaming"
+    },
+    {
+      "id": "M09",
+      "category": "mid_tech",
+      "keys": "5k4ek7vscodecp3dj94",
+      "expected": "這個VSCode很快",
+      "english_tokens": [
+        "VSCode"
+      ],
+      "note": "mid-sentence editor"
+    },
+    {
+      "id": "M10",
+      "category": "mid_tech",
+      "keys": "fu/3d04slackvmp4vu6",
+      "expected": "請看Slack訊息",
+      "english_tokens": [
+        "Slack"
+      ],
+      "note": "mid-sentence app"
+    },
+    {
+      "id": "M11",
+      "category": "mid_tech",
+      "keys": "rup wu0 ul4d9 zoomcjo4u4",
+      "expected": "今天要開Zoom會議",
+      "english_tokens": [
+        "Zoom"
+      ],
+      "note": "mid-sentence app"
+    },
+    {
+      "id": "M12",
+      "category": "mid_tech",
+      "keys": "ji3y94m/4notionvu,31u3ru4",
+      "expected": "我在用Notion寫筆記",
+      "english_tokens": [
+        "Notion"
+      ],
+      "note": "mid-sentence app"
+    },
+    {
+      "id": "C01",
+      "category": "mid_common",
+      "keys": "vu84j3u.3meetingul4d9 ",
+      "expected": "下午有meeting要開",
+      "english_tokens": [
+        "meeting"
+      ],
+      "note": "common office loanword"
+    },
+    {
+      "id": "C02",
+      "category": "mid_common",
+      "keys": "fu/3ru4emaileo3ji3",
+      "expected": "請寄email給我",
+      "english_tokens": [
+        "email"
+      ],
+      "note": "common communication word"
+    },
+    {
+      "id": "C03",
+      "category": "mid_common",
+      "keys": "ji3vu;3a931o coffee",
+      "expected": "我想買杯coffee",
+      "english_tokens": [
+        "coffee"
+      ],
+      "note": "common beverage word"
+    },
+    {
+      "id": "C04",
+      "category": "mid_common",
+      "keys": "ji3ap7teamcp3fu;6",
+      "expected": "我們team很強",
+      "english_tokens": [
+        "team"
+      ],
+      "note": "common workplace word"
+    },
+    {
+      "id": "C05",
+      "category": "mid_common",
+      "keys": "5k4ek7deadlinecp3e03",
+      "expected": "這個deadline很趕",
+      "english_tokens": [
+        "deadline"
+      ],
+      "note": "common schedule word"
+    },
+    {
+      "id": "C06",
+      "category": "mid_common",
+      "keys": "fu/31; a;6reviewt/6g4a83",
+      "expected": "請幫忙review程式碼",
+      "english_tokens": [
+        "review"
+      ],
+      "note": "common dev/work word"
+    },
+    {
+      "id": "C07",
+      "category": "mid_common",
+      "keys": "5k4ek7projectcp3u.3fm ",
+      "expected": "這個project很有趣",
+      "english_tokens": [
+        "project"
+      ],
+      "note": "common work word"
+    },
+    {
+      "id": "C08",
+      "category": "mid_common",
+      "keys": "ji3cj06ao6vu,3report",
+      "expected": "我還沒寫report",
+      "english_tokens": [
+        "report"
+      ],
+      "note": "common work word"
+    },
+    {
+      "id": "C09",
+      "category": "mid_common",
+      "keys": "vu845. schedulecp3a03",
+      "expected": "下週schedule很滿",
+      "english_tokens": [
+        "schedule"
+      ],
+      "note": "common planning word"
+    },
+    {
+      "id": "C10",
+      "category": "mid_common",
+      "keys": "5k4ek7weekendul4ru8 10 ",
+      "expected": "這個weekend要加班",
+      "english_tokens": [
+        "weekend"
+      ],
+      "note": "common time word"
+    },
+    {
+      "id": "C11",
+      "category": "mid_common",
+      "keys": "fu/3ru42k6updatevu4wj/3",
+      "expected": "請記得update系統",
+      "english_tokens": [
+        "update"
+      ],
+      "note": "common action word"
+    },
+    {
+      "id": "C12",
+      "category": "mid_common",
+      "keys": "1; ji3checku vu84y xul4",
+      "expected": "幫我check一下資料",
+      "english_tokens": [
+        "check"
+      ],
+      "note": "common action word"
+    },
+    {
+      "id": "A01",
+      "category": "acronym",
+      "keys": "5k4ek7apicp3cl3m/4",
+      "expected": "這個API很好用",
+      "english_tokens": [
+        "API"
+      ],
+      "note": "3-letter tech acronym"
+    },
+    {
+      "id": "A02",
+      "category": "acronym",
+      "keys": "5k4w96cpucp3dj94",
+      "expected": "這台CPU很快",
+      "english_tokens": [
+        "CPU"
+      ],
+      "note": "3-letter hardware acronym"
+    },
+    {
+      "id": "A03",
+      "category": "acronym",
+      "keys": "ji32k7gpucp3fu;6",
+      "expected": "我的GPU很強",
+      "english_tokens": [
+        "GPU"
+      ],
+      "note": "3-letter hardware acronym"
+    },
+    {
+      "id": "A04",
+      "category": "acronym",
+      "keys": "fu/3jp4pdfy94s83xu3",
+      "expected": "請問PDF在哪裡",
+      "english_tokens": [
+        "PDF"
+      ],
+      "note": "3-letter file acronym"
+    },
+    {
+      "id": "A05",
+      "category": "acronym",
+      "keys": "ji3g. 2l4hr2k7vup4",
+      "expected": "我收到HR的信",
+      "english_tokens": [
+        "HR"
+      ],
+      "note": "2-letter role acronym"
+    },
+    {
+      "id": "A06",
+      "category": "acronym",
+      "keys": "e; e; jp4eji4pmxk7",
+      "expected": "剛剛問過PM了",
+      "english_tokens": [
+        "PM"
+      ],
+      "note": "2-letter role acronym"
+    },
+    {
+      "id": "A07",
+      "category": "acronym",
+      "keys": "fu/3jp4aicl3m/4a87",
+      "expected": "請問AI好用嗎",
+      "english_tokens": [
+        "AI"
+      ],
+      "note": "2-letter tech acronym"
+    },
+    {
+      "id": "A08",
+      "category": "acronym",
+      "keys": "fu/31; a;6d04pr",
+      "expected": "請幫忙看PR",
+      "english_tokens": [
+        "PR"
+      ],
+      "note": "2-letter dev acronym"
+    },
+    {
+      "id": "A09",
+      "category": "acronym",
+      "keys": "5k4ek7uicp3qul4xu;4",
+      "expected": "這個UI很漂亮",
+      "english_tokens": [
+        "UI"
+      ],
+      "note": "2-letter design acronym"
+    },
+    {
+      "id": "A10",
+      "category": "acronym",
+      "keys": "xu06g;4vpny94hk4g4",
+      "expected": "連上VPN再測試",
+      "english_tokens": [
+        "VPN"
+      ],
+      "note": "3-letter network acronym"
+    },
+    {
+      "id": "P01",
+      "category": "multi_en",
+      "keys": "rup su06u.3world cup1u3n94",
+      "expected": "今年有world cup比賽",
+      "english_tokens": [
+        "world",
+        "cup"
+      ],
+      "note": "2-word sports event"
+    },
+    {
+      "id": "P02",
+      "category": "multi_en",
+      "keys": "fu/3z8 u ek7pull request",
+      "expected": "請發一個pull request",
+      "english_tokens": [
+        "pull",
+        "request"
+      ],
+      "note": "2-word git term"
+    },
+    {
+      "id": "P03",
+      "category": "multi_en",
+      "keys": "ji3y94vm,6machine learning",
+      "expected": "我在學machine learning",
+      "english_tokens": [
+        "machine",
+        "learning"
+      ],
+      "note": "2-word AI term"
+    },
+    {
+      "id": "P04",
+      "category": "multi_en",
+      "keys": "283d9 google map2l3c;6",
+      "expected": "打開google map導航",
+      "english_tokens": [
+        "google",
+        "map"
+      ],
+      "note": "2-word app name"
+    },
+    {
+      "id": "P05",
+      "category": "multi_en",
+      "keys": "5k4g4open source5j0 04",
+      "expected": "這是open source專案",
+      "english_tokens": [
+        "open",
+        "source"
+      ],
+      "note": "2-word dev term"
+    },
+    {
+      "id": "P06",
+      "category": "multi_en",
+      "keys": "vu84j3ul4yji4code review",
+      "expected": "下午要做code review",
+      "english_tokens": [
+        "code",
+        "review"
+      ],
+      "note": "2-word dev practice"
+    },
+    {
+      "id": "P07",
+      "category": "multi_en",
+      "keys": "ji3vu;3u06ru.4deep learning",
+      "expected": "我想研究deep learning",
+      "english_tokens": [
+        "deep",
+        "learning"
+      ],
+      "note": "2-word AI term"
+    },
+    {
+      "id": "P08",
+      "category": "multi_en",
+      "keys": "w8 2945k7apple watch",
+      "expected": "他戴著apple watch",
+      "english_tokens": [
+        "apple",
+        "watch"
+      ],
+      "note": "2-word product name"
+    },
+    {
+      "id": "I01",
+      "category": "initial_en",
+      "keys": "pythoncp3cl3m/4",
+      "expected": "Python很好用",
+      "english_tokens": [
+        "Python"
+      ],
+      "note": "initial tech language"
+    },
+    {
+      "id": "I02",
+      "category": "initial_en",
+      "keys": "dockerql3fu3x96xk7",
+      "expected": "Docker跑起來了",
+      "english_tokens": [
+        "Docker"
+      ],
+      "note": "initial tech tool"
+    },
+    {
+      "id": "I03",
+      "category": "initial_en",
+      "keys": "meetinge932l4au/6wu0 ",
+      "expected": "Meeting改到明天",
+      "english_tokens": [
+        "Meeting"
+      ],
+      "note": "initial common noun"
+    },
+    {
+      "id": "I04",
+      "category": "initial_en",
+      "keys": "emailji3u3ru/ ru4xk7",
+      "expected": "Email我已經寄了",
+      "english_tokens": [
+        "Email"
+      ],
+      "note": "initial common noun"
+    },
+    {
+      "id": "I05",
+      "category": "initial_en",
+      "keys": "revieweji4xk7y94ck61u/4",
+      "expected": "Review過了再合併",
+      "english_tokens": [
+        "Review"
+      ],
+      "note": "initial dev verb"
+    },
+    {
+      "id": "I06",
+      "category": "initial_en",
+      "keys": "deadlineg4vu845. j3",
+      "expected": "Deadline是下週五",
+      "english_tokens": [
+        "Deadline"
+      ],
+      "note": "initial common noun"
+    },
+    {
+      "id": "I07",
+      "category": "initial_en",
+      "keys": "linuxvu4wj/3cp3jp32u/4",
+      "expected": "Linux系統很穩定",
+      "english_tokens": [
+        "Linux"
+      ],
+      "note": "initial OS name"
+    },
+    {
+      "id": "I08",
+      "category": "initial_en",
+      "keys": "claude1; ji3vu,3t/6g4",
+      "expected": "Claude幫我寫程式",
+      "english_tokens": [
+        "Claude"
+      ],
+      "note": "initial AI name"
+    },
+    {
+      "id": "B01",
+      "category": "ambiguous",
+      "keys": "5k4ek7bugcp3284",
+      "expected": "這個bug很大",
+      "english_tokens": [
+        "bug"
+      ],
+      "note": "b=ㄖ u=ㄧ g=ㄕ"
+    },
+    {
+      "id": "B02",
+      "category": "ambiguous",
+      "keys": "1; ji3t86u vu84log",
+      "expected": "幫我查一下log",
+      "english_tokens": [
+        "log"
+      ],
+      "note": "l=ㄠ o=ㄟ g=ㄕ"
+    },
+    {
+      "id": "B03",
+      "category": "ambiguous",
+      "keys": "5k4ek7appcp3cl3m/4",
+      "expected": "這個app很好用",
+      "english_tokens": [
+        "app"
+      ],
+      "note": "a=ㄇ p=ㄣ"
+    },
+    {
+      "id": "B04",
+      "category": "ambiguous",
+      "keys": "ji3m/4gitej03xu3t/6g4",
+      "expected": "我用git管理程式",
+      "english_tokens": [
+        "git"
+      ],
+      "note": "g=ㄕ i=ㄛ t=ㄔ"
+    },
+    {
+      "id": "B05",
+      "category": "ambiguous",
+      "keys": "ji3m/4macvu,3t/6g4",
+      "expected": "我用Mac寫程式",
+      "english_tokens": [
+        "Mac"
+      ],
+      "note": "m=ㄩ a=ㄇ c=ㄏ"
+    },
+    {
+      "id": "B06",
+      "category": "ambiguous",
+      "keys": "5k4u;4oka87",
+      "expected": "這樣OK嗎",
+      "english_tokens": [
+        "OK"
+      ],
+      "note": "o=ㄟ k=ㄜ"
+    },
+    {
+      "id": "B07",
+      "category": "ambiguous",
+      "keys": "vu0 g45k7rund04d04",
+      "expected": "先試著run看看",
+      "english_tokens": [
+        "run"
+      ],
+      "note": "r=ㄐ u=ㄧ n=ㄙ"
+    },
+    {
+      "id": "B08",
+      "category": "ambiguous",
+      "keys": "ji3ul4fm428 bus",
+      "expected": "我要去搭bus",
+      "english_tokens": [
+        "bus"
+      ],
+      "note": "b=ㄖ u=ㄧ s=ㄋ"
+    },
+    {
+      "id": "B09",
+      "category": "ambiguous",
+      "keys": "su3vu0 go187",
+      "expected": "你先go吧",
+      "english_tokens": [
+        "go"
+      ],
+      "note": "g=ㄕ o=ㄟ"
+    },
+    {
+      "id": "B10",
+      "category": "ambiguous",
+      "keys": "5k4ek7do1j42l4",
+      "expected": "這個do不到",
+      "english_tokens": [
+        "do"
+      ],
+      "note": "d=ㄎ o=ㄟ"
+    },
+    {
+      "id": "B11",
+      "category": "ambiguous",
+      "keys": "ep 284ru8 gji hi",
+      "expected": "跟大家說hi",
+      "english_tokens": [
+        "hi"
+      ],
+      "note": "h=ㄘ i=ㄛ"
+    },
+    {
+      "id": "B12",
+      "category": "ambiguous",
+      "keys": "5k4w96carcp3ejo4",
+      "expected": "這台car很貴",
+      "english_tokens": [
+        "car"
+      ],
+      "note": "c=ㄏ a=ㄇ r=ㄐ"
+    }
+  ],
+  "sloth": {
+    "results": [
+      {
+        "id": "Z01",
+        "output": "今天天氣很好",
+        "latency_ms": 16.0,
+        "tokens": [
+          {
+            "v": "ㄐㄧㄣ",
+            "zh": true
+          },
+          {
+            "v": "ㄊㄧㄢ",
+            "zh": true
+          },
+          {
+            "v": "ㄊㄧㄢ",
+            "zh": true
+          },
+          {
+            "v": "ㄑㄧˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄠˇ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "Z02",
+        "output": "我在家裡吃飯",
+        "latency_ms": 12.61,
+        "tokens": [
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄗㄞˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄐㄧㄚ",
+            "zh": true
+          },
+          {
+            "v": "ㄌㄧˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄔ",
+            "zh": true
+          },
+          {
+            "v": "ㄈㄢˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "Z03",
+        "output": "請問你叫什麼名字",
+        "latency_ms": 14.04,
+        "tokens": [
+          {
+            "v": "ㄑㄧㄥˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄨㄣˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄋㄧˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄐㄧㄠˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄕㄣˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄇㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "ㄇㄧㄥˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄗˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "Z04",
+        "output": "這臺電腦的速度很快",
+        "latency_ms": 10.84,
+        "tokens": [
+          {
+            "v": "ㄓㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄊㄞˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄉㄧㄢˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄋㄠˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄉㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "ㄙㄨˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄉㄨˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄎㄨㄞˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "Z05",
+        "output": "因為時間不夠所以先回家",
+        "latency_ms": 10.7,
+        "tokens": [
+          {
+            "v": "ㄧㄣ",
+            "zh": true
+          },
+          {
+            "v": "ㄨㄟˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄕˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄐㄧㄢ",
+            "zh": true
+          },
+          {
+            "v": "ㄅㄨˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄡˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄙㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄧˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄒㄧㄢ",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄨㄟˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄐㄧㄚ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "Z06",
+        "output": "我們明天一起去喝咖啡",
+        "latency_ms": 14.62,
+        "tokens": [
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄇㄣ˙",
+            "zh": true
+          },
+          {
+            "v": "ㄇㄧㄥˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄊㄧㄢ",
+            "zh": true
+          },
+          {
+            "v": "ㄧ",
+            "zh": true
+          },
+          {
+            "v": "ㄑㄧˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄑㄩˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄜ",
+            "zh": true
+          },
+          {
+            "v": "ㄎㄚ",
+            "zh": true
+          },
+          {
+            "v": "ㄈㄟ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "Z07",
+        "output": "請幫我檢查這份報告",
+        "latency_ms": 9.45,
+        "tokens": [
+          {
+            "v": "ㄑㄧㄥˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄅㄤ",
+            "zh": true
+          },
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄐㄧㄢˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄔㄚˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄓㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄈㄣˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄅㄠˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄠˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "Z08",
+        "output": "注音輸入法真的很好用",
+        "latency_ms": 10.22,
+        "tokens": [
+          {
+            "v": "ㄓㄨˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄧㄣ",
+            "zh": true
+          },
+          {
+            "v": "ㄕㄨ",
+            "zh": true
+          },
+          {
+            "v": "ㄖㄨˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄈㄚˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄓㄣ",
+            "zh": true
+          },
+          {
+            "v": "ㄉㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄠˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄩㄥˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "Z09",
+        "output": "這個問題有點困難",
+        "latency_ms": 9.49,
+        "tokens": [
+          {
+            "v": "ㄓㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "ㄨㄣˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄊㄧˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄧㄡˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄉㄧㄢˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄎㄨㄣˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄋㄢˊ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "Z10",
+        "output": "週末我想去爬山看海",
+        "latency_ms": 8.88,
+        "tokens": [
+          {
+            "v": "ㄓㄡ",
+            "zh": true
+          },
+          {
+            "v": "ㄇㄛˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄒㄧㄤˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄑㄩˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄆㄚˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄕㄢ",
+            "zh": true
+          },
+          {
+            "v": "ㄎㄢˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄞˇ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "E01",
+        "output": "hello world",
+        "latency_ms": 0.03,
+        "tokens": [
+          {
+            "v": "hello",
+            "zh": false
+          },
+          {
+            "v": " ",
+            "zh": false
+          },
+          {
+            "v": "world",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "E02",
+        "output": "good morning",
+        "latency_ms": 0.02,
+        "tokens": [
+          {
+            "v": "good",
+            "zh": false
+          },
+          {
+            "v": " ",
+            "zh": false
+          },
+          {
+            "v": "morning",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "E03",
+        "output": "thank you",
+        "latency_ms": 0.01,
+        "tokens": [
+          {
+            "v": "thank",
+            "zh": false
+          },
+          {
+            "v": " ",
+            "zh": false
+          },
+          {
+            "v": "you",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "E04",
+        "output": "happy birthday",
+        "latency_ms": 0.02,
+        "tokens": [
+          {
+            "v": "happy",
+            "zh": false
+          },
+          {
+            "v": " ",
+            "zh": false
+          },
+          {
+            "v": "birthday",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "E05",
+        "output": "see you tomorrow",
+        "latency_ms": 0.02,
+        "tokens": [
+          {
+            "v": "see",
+            "zh": false
+          },
+          {
+            "v": " ",
+            "zh": false
+          },
+          {
+            "v": "you",
+            "zh": false
+          },
+          {
+            "v": " ",
+            "zh": false
+          },
+          {
+            "v": "tomorrow",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "E06",
+        "output": "machine learning",
+        "latency_ms": 0.02,
+        "tokens": [
+          {
+            "v": "machine",
+            "zh": false
+          },
+          {
+            "v": " ",
+            "zh": false
+          },
+          {
+            "v": "learning",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "E07",
+        "output": "open source",
+        "latency_ms": 0.01,
+        "tokens": [
+          {
+            "v": "open",
+            "zh": false
+          },
+          {
+            "v": " ",
+            "zh": false
+          },
+          {
+            "v": "source",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "E08",
+        "output": "artificial intelligence",
+        "latency_ms": 0.03,
+        "tokens": [
+          {
+            "v": "artificial",
+            "zh": false
+          },
+          {
+            "v": " ",
+            "zh": false
+          },
+          {
+            "v": "intelligence",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "M01",
+        "output": "我在用python寫程式",
+        "latency_ms": 12.7,
+        "tokens": [
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄗㄞˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄩㄥˋ",
+            "zh": true
+          },
+          {
+            "v": "python",
+            "zh": false
+          },
+          {
+            "v": "ㄒㄧㄝˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄔㄥˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄕˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "M02",
+        "output": "我用docker跑linux",
+        "latency_ms": 12.01,
+        "tokens": [
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄩㄥˋ",
+            "zh": true
+          },
+          {
+            "v": "docker",
+            "zh": false
+          },
+          {
+            "v": "ㄆㄠˇ",
+            "zh": true
+          },
+          {
+            "v": "linux",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "M03",
+        "output": "這個react很好用",
+        "latency_ms": 13.65,
+        "tokens": [
+          {
+            "v": "ㄓㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "react",
+            "zh": false
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄠˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄩㄥˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "M04",
+        "output": "幫我查一下google",
+        "latency_ms": 7.28,
+        "tokens": [
+          {
+            "v": "ㄅㄤ",
+            "zh": true
+          },
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄔㄚˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄧ",
+            "zh": true
+          },
+          {
+            "v": "ㄒㄧㄚˋ",
+            "zh": true
+          },
+          {
+            "v": "google",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "M05",
+        "output": "今天要開github",
+        "latency_ms": 9.92,
+        "tokens": [
+          {
+            "v": "ㄐㄧㄣ",
+            "zh": true
+          },
+          {
+            "v": "ㄊㄧㄢ",
+            "zh": true
+          },
+          {
+            "v": "ㄧㄠˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄎㄞ",
+            "zh": true
+          },
+          {
+            "v": "github",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "M06",
+        "output": "請問我要用claude",
+        "latency_ms": 7.05,
+        "tokens": [
+          {
+            "v": "ㄑㄧㄥˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄨㄣˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄧㄠˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄩㄥˋ",
+            "zh": true
+          },
+          {
+            "v": "claude",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "M07",
+        "output": "我剛買了新iphone",
+        "latency_ms": 7.62,
+        "tokens": [
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄤ",
+            "zh": true
+          },
+          {
+            "v": "ㄇㄞˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄌㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "ㄒㄧㄣ",
+            "zh": true
+          },
+          {
+            "v": "iphone",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "M08",
+        "output": "晚上看netflix電影",
+        "latency_ms": 12.93,
+        "tokens": [
+          {
+            "v": "ㄨㄢˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄕㄤˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄎㄢˋ",
+            "zh": true
+          },
+          {
+            "v": "netflix",
+            "zh": false
+          },
+          {
+            "v": "ㄉㄧㄢˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄧㄥˇ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "M09",
+        "output": "這個vscode很快",
+        "latency_ms": 11.56,
+        "tokens": [
+          {
+            "v": "ㄓㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "vscode",
+            "zh": false
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄎㄨㄞˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "M10",
+        "output": "請看slack訊息",
+        "latency_ms": 11.62,
+        "tokens": [
+          {
+            "v": "ㄑㄧㄥˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄎㄢˋ",
+            "zh": true
+          },
+          {
+            "v": "slack",
+            "zh": false
+          },
+          {
+            "v": "ㄒㄩㄣˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄒㄧˊ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "M11",
+        "output": "今天要開zoom會議",
+        "latency_ms": 12.88,
+        "tokens": [
+          {
+            "v": "ㄐㄧㄣ",
+            "zh": true
+          },
+          {
+            "v": "ㄊㄧㄢ",
+            "zh": true
+          },
+          {
+            "v": "ㄧㄠˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄎㄞ",
+            "zh": true
+          },
+          {
+            "v": "zoom",
+            "zh": false
+          },
+          {
+            "v": "ㄏㄨㄟˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄧˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "M12",
+        "output": "我在用notion寫筆記",
+        "latency_ms": 12.16,
+        "tokens": [
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄗㄞˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄩㄥˋ",
+            "zh": true
+          },
+          {
+            "v": "notion",
+            "zh": false
+          },
+          {
+            "v": "ㄒㄧㄝˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄅㄧˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄐㄧˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "C01",
+        "output": "下午有meeting要開",
+        "latency_ms": 12.74,
+        "tokens": [
+          {
+            "v": "ㄒㄧㄚˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄨˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄧㄡˇ",
+            "zh": true
+          },
+          {
+            "v": "meeting",
+            "zh": false
+          },
+          {
+            "v": "ㄧㄠˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄎㄞ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "C02",
+        "output": "請記email給我",
+        "latency_ms": 11.82,
+        "tokens": [
+          {
+            "v": "ㄑㄧㄥˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄐㄧˋ",
+            "zh": true
+          },
+          {
+            "v": "email",
+            "zh": false
+          },
+          {
+            "v": "ㄍㄟˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "C03",
+        "output": "我想買杯coffee",
+        "latency_ms": 6.6,
+        "tokens": [
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄒㄧㄤˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄇㄞˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄅㄟ",
+            "zh": true
+          },
+          {
+            "v": "coffee",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "C04",
+        "output": "我們team很強",
+        "latency_ms": 11.51,
+        "tokens": [
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄇㄣ˙",
+            "zh": true
+          },
+          {
+            "v": "team",
+            "zh": false
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄑㄧㄤˊ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "C05",
+        "output": "這個deadline很感",
+        "latency_ms": 10.6,
+        "tokens": [
+          {
+            "v": "ㄓㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "deadline",
+            "zh": false
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄢˇ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "C06",
+        "output": "請幫忙review程式碼",
+        "latency_ms": 17.8,
+        "tokens": [
+          {
+            "v": "ㄑㄧㄥˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄅㄤ",
+            "zh": true
+          },
+          {
+            "v": "ㄇㄤˊ",
+            "zh": true
+          },
+          {
+            "v": "review",
+            "zh": false
+          },
+          {
+            "v": "ㄔㄥˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄕˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄇㄚˇ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "C07",
+        "output": "這個project很有趣",
+        "latency_ms": 23.12,
+        "tokens": [
+          {
+            "v": "ㄓㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "project",
+            "zh": false
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄧㄡˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄑㄩ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "C08",
+        "output": "我還沒寫report",
+        "latency_ms": 12.58,
+        "tokens": [
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄨㄢˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄇㄟˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄒㄧㄝˇ",
+            "zh": true
+          },
+          {
+            "v": "report",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "C09",
+        "output": "下週schedule很滿",
+        "latency_ms": 23.32,
+        "tokens": [
+          {
+            "v": "ㄒㄧㄚˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄓㄡ",
+            "zh": true
+          },
+          {
+            "v": "schedule",
+            "zh": false
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄇㄢˇ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "C10",
+        "output": "這個weekend要加班",
+        "latency_ms": 17.64,
+        "tokens": [
+          {
+            "v": "ㄓㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "weekend",
+            "zh": false
+          },
+          {
+            "v": "ㄧㄠˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄐㄧㄚ",
+            "zh": true
+          },
+          {
+            "v": "ㄅㄢ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "C11",
+        "output": "請記得update系統",
+        "latency_ms": 11.51,
+        "tokens": [
+          {
+            "v": "ㄑㄧㄥˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄐㄧˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄉㄜˊ",
+            "zh": true
+          },
+          {
+            "v": "update",
+            "zh": false
+          },
+          {
+            "v": "ㄒㄧˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄊㄨㄥˇ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "C12",
+        "output": "幫我check一下資料",
+        "latency_ms": 12.18,
+        "tokens": [
+          {
+            "v": "ㄅㄤ",
+            "zh": true
+          },
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "check",
+            "zh": false
+          },
+          {
+            "v": "ㄧ",
+            "zh": true
+          },
+          {
+            "v": "ㄒㄧㄚˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄗ",
+            "zh": true
+          },
+          {
+            "v": "ㄌㄧㄠˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "A01",
+        "output": "這個api很好用",
+        "latency_ms": 12.36,
+        "tokens": [
+          {
+            "v": "ㄓㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "api",
+            "zh": false
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄠˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄩㄥˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "A02",
+        "output": "這臺cpu很快",
+        "latency_ms": 11.79,
+        "tokens": [
+          {
+            "v": "ㄓㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄊㄞˊ",
+            "zh": true
+          },
+          {
+            "v": "cpu",
+            "zh": false
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄎㄨㄞˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "A03",
+        "output": "我的gpu很強",
+        "latency_ms": 10.88,
+        "tokens": [
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄉㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "gpu",
+            "zh": false
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄑㄧㄤˊ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "A04",
+        "output": "請問pdf在哪裡",
+        "latency_ms": 12.53,
+        "tokens": [
+          {
+            "v": "ㄑㄧㄥˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄨㄣˋ",
+            "zh": true
+          },
+          {
+            "v": "pdf",
+            "zh": false
+          },
+          {
+            "v": "ㄗㄞˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄋㄚˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄌㄧˇ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "A05",
+        "output": "我收到hr的信",
+        "latency_ms": 11.75,
+        "tokens": [
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄕㄡ",
+            "zh": true
+          },
+          {
+            "v": "ㄉㄠˋ",
+            "zh": true
+          },
+          {
+            "v": "hr",
+            "zh": false
+          },
+          {
+            "v": "ㄉㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "ㄒㄧㄣˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "A06",
+        "output": "剛剛問過pm了",
+        "latency_ms": 11.9,
+        "tokens": [
+          {
+            "v": "ㄍㄤ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄤ",
+            "zh": true
+          },
+          {
+            "v": "ㄨㄣˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄨㄛˋ",
+            "zh": true
+          },
+          {
+            "v": "pm",
+            "zh": false
+          },
+          {
+            "v": "ㄌㄜ˙",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "A07",
+        "output": "請問摸好用嗎",
+        "latency_ms": 9.77,
+        "tokens": [
+          {
+            "v": "ㄑㄧㄥˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄨㄣˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄇㄛ",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄠˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄩㄥˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄇㄚ˙",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "A08",
+        "output": "請幫忙看pr",
+        "latency_ms": 10.2,
+        "tokens": [
+          {
+            "v": "ㄑㄧㄥˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄅㄤ",
+            "zh": true
+          },
+          {
+            "v": "ㄇㄤˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄎㄢˋ",
+            "zh": true
+          },
+          {
+            "v": "pr",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "A09",
+        "output": "這個唷很漂亮",
+        "latency_ms": 11.66,
+        "tokens": [
+          {
+            "v": "ㄓㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "ㄧㄛ",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄆㄧㄠˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄌㄧㄤˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "A10",
+        "output": "連上vpn在測試",
+        "latency_ms": 16.62,
+        "tokens": [
+          {
+            "v": "ㄌㄧㄢˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄕㄤˋ",
+            "zh": true
+          },
+          {
+            "v": "vpn",
+            "zh": false
+          },
+          {
+            "v": "ㄗㄞˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄘㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄕˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "P01",
+        "output": "今年有world cup比賽",
+        "latency_ms": 11.52,
+        "tokens": [
+          {
+            "v": "ㄐㄧㄣ",
+            "zh": true
+          },
+          {
+            "v": "ㄋㄧㄢˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄧㄡˇ",
+            "zh": true
+          },
+          {
+            "v": "world",
+            "zh": false
+          },
+          {
+            "v": " ",
+            "zh": false
+          },
+          {
+            "v": "cup",
+            "zh": false
+          },
+          {
+            "v": "ㄅㄧˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄙㄞˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "P02",
+        "output": "請發一個pull request",
+        "latency_ms": 6.61,
+        "tokens": [
+          {
+            "v": "ㄑㄧㄥˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄈㄚ",
+            "zh": true
+          },
+          {
+            "v": "ㄧ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "pull",
+            "zh": false
+          },
+          {
+            "v": " ",
+            "zh": false
+          },
+          {
+            "v": "request",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "P03",
+        "output": "我在學machine learning",
+        "latency_ms": 6.74,
+        "tokens": [
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄗㄞˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄒㄩㄝˊ",
+            "zh": true
+          },
+          {
+            "v": "machine",
+            "zh": false
+          },
+          {
+            "v": " ",
+            "zh": false
+          },
+          {
+            "v": "learning",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "P04",
+        "output": "打開google map導航",
+        "latency_ms": 16.08,
+        "tokens": [
+          {
+            "v": "ㄉㄚˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄎㄞ",
+            "zh": true
+          },
+          {
+            "v": "google",
+            "zh": false
+          },
+          {
+            "v": " ",
+            "zh": false
+          },
+          {
+            "v": "map",
+            "zh": false
+          },
+          {
+            "v": "ㄉㄠˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄤˊ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "P05",
+        "output": "這是open source專案",
+        "latency_ms": 11.62,
+        "tokens": [
+          {
+            "v": "ㄓㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄕˋ",
+            "zh": true
+          },
+          {
+            "v": "open",
+            "zh": false
+          },
+          {
+            "v": " ",
+            "zh": false
+          },
+          {
+            "v": "source",
+            "zh": false
+          },
+          {
+            "v": "ㄓㄨㄢ",
+            "zh": true
+          },
+          {
+            "v": "ㄢˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "P06",
+        "output": "下午要做code review",
+        "latency_ms": 6.77,
+        "tokens": [
+          {
+            "v": "ㄒㄧㄚˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄨˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄧㄠˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄗㄨㄛˋ",
+            "zh": true
+          },
+          {
+            "v": "code",
+            "zh": false
+          },
+          {
+            "v": " ",
+            "zh": false
+          },
+          {
+            "v": "review",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "P07",
+        "output": "我想研究deep learning",
+        "latency_ms": 6.82,
+        "tokens": [
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄒㄧㄤˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄧㄢˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄐㄧㄡˋ",
+            "zh": true
+          },
+          {
+            "v": "deep",
+            "zh": false
+          },
+          {
+            "v": " ",
+            "zh": false
+          },
+          {
+            "v": "learning",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "P08",
+        "output": "他帶著apple watch",
+        "latency_ms": 6.67,
+        "tokens": [
+          {
+            "v": "ㄊㄚ",
+            "zh": true
+          },
+          {
+            "v": "ㄉㄞˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄓㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "apple",
+            "zh": false
+          },
+          {
+            "v": " ",
+            "zh": false
+          },
+          {
+            "v": "watch",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "I01",
+        "output": "python很好用",
+        "latency_ms": 5.37,
+        "tokens": [
+          {
+            "v": "python",
+            "zh": false
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄠˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄩㄥˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "I02",
+        "output": "docker跑起來了",
+        "latency_ms": 6.48,
+        "tokens": [
+          {
+            "v": "docker",
+            "zh": false
+          },
+          {
+            "v": "ㄆㄠˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄑㄧˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄌㄞˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄌㄜ˙",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "I03",
+        "output": "meeting改到明天",
+        "latency_ms": 6.27,
+        "tokens": [
+          {
+            "v": "meeting",
+            "zh": false
+          },
+          {
+            "v": "ㄍㄞˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄉㄠˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄇㄧㄥˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄊㄧㄢ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "I04",
+        "output": "email我已經記了",
+        "latency_ms": 7.91,
+        "tokens": [
+          {
+            "v": "email",
+            "zh": false
+          },
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄧˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄐㄧㄥ",
+            "zh": true
+          },
+          {
+            "v": "ㄐㄧˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄌㄜ˙",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "I05",
+        "output": "review過了再合併",
+        "latency_ms": 7.33,
+        "tokens": [
+          {
+            "v": "review",
+            "zh": false
+          },
+          {
+            "v": "ㄍㄨㄛˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄌㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "ㄗㄞˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄜˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄅㄧㄥˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "I06",
+        "output": "deadline是下週五",
+        "latency_ms": 7.62,
+        "tokens": [
+          {
+            "v": "deadline",
+            "zh": false
+          },
+          {
+            "v": "ㄕˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄒㄧㄚˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄓㄡ",
+            "zh": true
+          },
+          {
+            "v": "ㄨˇ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "I07",
+        "output": "linux系統很穩定",
+        "latency_ms": 7.28,
+        "tokens": [
+          {
+            "v": "linux",
+            "zh": false
+          },
+          {
+            "v": "ㄒㄧˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄊㄨㄥˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄨㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄉㄧㄥˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "I08",
+        "output": "claude幫我寫程式",
+        "latency_ms": 6.63,
+        "tokens": [
+          {
+            "v": "claude",
+            "zh": false
+          },
+          {
+            "v": "ㄅㄤ",
+            "zh": true
+          },
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄒㄧㄝˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄔㄥˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄕˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "B01",
+        "output": "這個bug很大",
+        "latency_ms": 14.68,
+        "tokens": [
+          {
+            "v": "ㄓㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "bug",
+            "zh": false
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄉㄚˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "B02",
+        "output": "幫我查一下log",
+        "latency_ms": 15.58,
+        "tokens": [
+          {
+            "v": "ㄅㄤ",
+            "zh": true
+          },
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄔㄚˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄧ",
+            "zh": true
+          },
+          {
+            "v": "ㄒㄧㄚˋ",
+            "zh": true
+          },
+          {
+            "v": "log",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "B03",
+        "output": "這個app很好用",
+        "latency_ms": 19.23,
+        "tokens": [
+          {
+            "v": "ㄓㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "app",
+            "zh": false
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄏㄠˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄩㄥˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "B04",
+        "output": "我用git管理程式",
+        "latency_ms": 14.7,
+        "tokens": [
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄩㄥˋ",
+            "zh": true
+          },
+          {
+            "v": "git",
+            "zh": false
+          },
+          {
+            "v": "ㄍㄨㄢˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄌㄧˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄔㄥˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄕˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "B05",
+        "output": "我用mac寫程式",
+        "latency_ms": 13.64,
+        "tokens": [
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄩㄥˋ",
+            "zh": true
+          },
+          {
+            "v": "mac",
+            "zh": false
+          },
+          {
+            "v": "ㄒㄧㄝˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄔㄥˊ",
+            "zh": true
+          },
+          {
+            "v": "ㄕˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "B06",
+        "output": "這樣ok嗎",
+        "latency_ms": 12.52,
+        "tokens": [
+          {
+            "v": "ㄓㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄧㄤˋ",
+            "zh": true
+          },
+          {
+            "v": "ok",
+            "zh": false
+          },
+          {
+            "v": "ㄇㄚ˙",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "B07",
+        "output": "先試著run看看",
+        "latency_ms": 13.61,
+        "tokens": [
+          {
+            "v": "ㄒㄧㄢ",
+            "zh": true
+          },
+          {
+            "v": "ㄕˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄓㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "run",
+            "zh": false
+          },
+          {
+            "v": "ㄎㄢˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄎㄢˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "B08",
+        "output": "我要去搭bus",
+        "latency_ms": 7.37,
+        "tokens": [
+          {
+            "v": "ㄨㄛˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄧㄠˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄑㄩˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄉㄚ",
+            "zh": true
+          },
+          {
+            "v": "bus",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "B09",
+        "output": "你先ㄕㄟ吧",
+        "latency_ms": 7.12,
+        "tokens": [
+          {
+            "v": "ㄋㄧˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄒㄧㄢ",
+            "zh": true
+          },
+          {
+            "v": "ㄕㄟ",
+            "zh": true
+          },
+          {
+            "v": "ㄅㄚ˙",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "B10",
+        "output": "這個刻不道",
+        "latency_ms": 8.06,
+        "tokens": [
+          {
+            "v": "ㄓㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄜ˙",
+            "zh": true
+          },
+          {
+            "v": "ㄎㄟ",
+            "zh": true
+          },
+          {
+            "v": "ㄅㄨˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄉㄠˋ",
+            "zh": true
+          }
+        ]
+      },
+      {
+        "id": "B11",
+        "output": "跟大家說hi",
+        "latency_ms": 7.5,
+        "tokens": [
+          {
+            "v": "ㄍㄣ",
+            "zh": true
+          },
+          {
+            "v": "ㄉㄚˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄐㄧㄚ",
+            "zh": true
+          },
+          {
+            "v": "ㄕㄨㄛ",
+            "zh": true
+          },
+          {
+            "v": "hi",
+            "zh": false
+          }
+        ]
+      },
+      {
+        "id": "B12",
+        "output": "這臺car很貴",
+        "latency_ms": 12.57,
+        "tokens": [
+          {
+            "v": "ㄓㄜˋ",
+            "zh": true
+          },
+          {
+            "v": "ㄊㄞˊ",
+            "zh": true
+          },
+          {
+            "v": "car",
+            "zh": false
+          },
+          {
+            "v": "ㄏㄣˇ",
+            "zh": true
+          },
+          {
+            "v": "ㄍㄨㄟˋ",
+            "zh": true
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "n": 80,
+      "strict_exact_match": 41,
+      "strict_exact_pct": 51.2,
+      "norm_exact_match": 68,
+      "norm_exact_pct": 85.0,
+      "char_accuracy_pct": 97.1,
+      "cer_pct": 2.9,
+      "zh_cer_pct": 3.3,
+      "en_span_cer_pct": 1.7,
+      "en_tp": 84,
+      "en_fp": 0,
+      "en_fn": 4,
+      "en_precision_pct": 100.0,
+      "en_recall_pct": 95.5,
+      "en_f1_pct": 97.7,
+      "case_accuracy_pct": 63.1,
+      "pure_zh_fp_switch_rate_pct": 0.0,
+      "latency_median_ms": 11.2,
+      "latency_p95_ms": 17.6,
+      "by_category": {
+        "pure_zh": {
+          "n": 10,
+          "strict_exact": 9,
+          "norm_exact": 9,
+          "char_accuracy_pct": 98.9,
+          "en_precision_pct": null,
+          "en_recall_pct": null,
+          "en_f1_pct": null,
+          "case_acc_pct": null
+        },
+        "pure_en": {
+          "n": 8,
+          "strict_exact": 8,
+          "norm_exact": 8,
+          "char_accuracy_pct": 100.0,
+          "en_precision_pct": 100.0,
+          "en_recall_pct": 100.0,
+          "en_f1_pct": 100.0,
+          "case_acc_pct": 100.0
+        },
+        "mid_tech": {
+          "n": 12,
+          "strict_exact": 0,
+          "norm_exact": 12,
+          "char_accuracy_pct": 100.0,
+          "en_precision_pct": 100.0,
+          "en_recall_pct": 100.0,
+          "en_f1_pct": 100.0,
+          "case_acc_pct": 0.0
+        },
+        "mid_common": {
+          "n": 12,
+          "strict_exact": 10,
+          "norm_exact": 10,
+          "char_accuracy_pct": 98.4,
+          "en_precision_pct": 100.0,
+          "en_recall_pct": 100.0,
+          "en_f1_pct": 100.0,
+          "case_acc_pct": 100.0
+        },
+        "acronym": {
+          "n": 10,
+          "strict_exact": 0,
+          "norm_exact": 6,
+          "char_accuracy_pct": 91.6,
+          "en_precision_pct": 100.0,
+          "en_recall_pct": 80.0,
+          "en_f1_pct": 88.9,
+          "case_acc_pct": 0.0
+        },
+        "multi_en": {
+          "n": 8,
+          "strict_exact": 7,
+          "norm_exact": 7,
+          "char_accuracy_pct": 99.1,
+          "en_precision_pct": 100.0,
+          "en_recall_pct": 100.0,
+          "en_f1_pct": 100.0,
+          "case_acc_pct": 100.0
+        },
+        "initial_en": {
+          "n": 8,
+          "strict_exact": 0,
+          "norm_exact": 7,
+          "char_accuracy_pct": 98.8,
+          "en_precision_pct": 100.0,
+          "en_recall_pct": 100.0,
+          "en_f1_pct": 100.0,
+          "case_acc_pct": 0.0
+        },
+        "ambiguous": {
+          "n": 12,
+          "strict_exact": 7,
+          "norm_exact": 9,
+          "char_accuracy_pct": 91.3,
+          "en_precision_pct": 100.0,
+          "en_recall_pct": 83.3,
+          "en_f1_pct": 90.9,
+          "case_acc_pct": 80.0
+        }
+      }
+    }
+  }
+}
