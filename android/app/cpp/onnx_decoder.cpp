@@ -259,21 +259,23 @@ OnnxDecoder::runForward(const std::vector<int64_t> &syl, int B, int T,
 }
 
 DecodeResult OnnxDecoder::decode(const std::vector<std::string> &syllables,
-                                 int n, const std::string &context) {
+                                 int n, const std::string &context,
+                                 const std::vector<int> &toneless) {
     if (!model_) return {};
-    return decodeImpl(syllables, n, {}, context);
+    return decodeImpl(syllables, n, {}, context, toneless);
 }
 
 DecodeResult
 OnnxDecoder::decodeWithHints(const std::vector<std::string> &syllables,
                              const std::map<int, std::string> &hints) {
     if (!model_) return {};
-    return decodeImpl(syllables, 1, hints, "");
+    return decodeImpl(syllables, 1, hints, "", {});
 }
 
 DecodeResult OnnxDecoder::decodeImpl(const std::vector<std::string> &syl, int n,
                                      const std::map<int, std::string> &hints,
-                                     const std::string &context) {
+                                     const std::string &context,
+                                     const std::vector<int> &toneless) {
     DecodeResult R;
     if (syl.empty()) return R;
 
@@ -315,6 +317,26 @@ DecodeResult OnnxDecoder::decodeImpl(const std::vector<std::string> &syl, int n,
             for (auto &c : f.second)
                 if (char2id_.count(c)) anyc = true;
             if (anyc) fixes.push_back(f);
+        }
+        if (fixes.empty()) {
+            // Contextual initial-only shorthand (e.g. ㄉ -> 搭/等/到)
+            static const std::set<std::string> kInitials = {
+                "ㄅ","ㄆ","ㄇ","ㄈ","ㄉ","ㄊ","ㄋ","ㄌ","ㄍ","ㄎ","ㄏ",
+                "ㄐ","ㄑ","ㄒ","ㄓ","ㄔ","ㄕ","ㄖ","ㄗ","ㄘ","ㄙ"};
+            std::string base;
+            for (auto &u : utf8Split(syl[i])) {
+                if (u != "ˊ" && u != "ˇ" && u != "ˋ" && u != "˙") base += u;
+            }
+            if (kInitials.count(base)) {
+                for (auto &kv : sylVocab_) {
+                    if (kv.first.rfind(base, 0) == 0 && !cands(kv.first).empty()) {
+                        std::vector<std::string> chs;
+                        for (auto &pr : cands(kv.first)) chs.push_back(pr.first);
+                        fixes.push_back({kv.first, std::move(chs)});
+                        if (fixes.size() >= 12) break;
+                    }
+                }
+            }
         }
         if (fixes.empty()) continue;
         int F = static_cast<int>(fixes.size());
@@ -362,8 +384,28 @@ DecodeResult OnnxDecoder::decodeImpl(const std::vector<std::string> &syl, int n,
     std::vector<std::string> best;
     std::vector<std::vector<std::string>> ranked;
     std::vector<std::tuple<double, int, std::string>> margins;
+    std::set<int> tonelessSet(toneless.begin(), toneless.end());
     for (int i = 0; i < static_cast<int>(syl.size()); ++i) {
-        const auto &cs = candOverride.count(i) ? candOverride[i] : cands(syl[i]);
+        std::vector<std::pair<std::string, int>> csBuf;
+        const std::vector<std::pair<std::string, int>> *csPtr = nullptr;
+        if (candOverride.count(i)) {
+            csPtr = &candOverride[i];
+        } else if (tonelessSet.count(i)) {
+            std::string base;
+            for (auto &u : utf8Split(syl[i])) {
+                if (u != "ˊ" && u != "ˇ" && u != "ˋ" && u != "˙") base += u;
+            }
+            std::set<std::string> seen;
+            for (const char *t : {"", "ˊ", "ˇ", "ˋ", "˙"}) {
+                for (auto &pr : cands(base + t)) {
+                    if (seen.insert(pr.first).second) csBuf.push_back(pr);
+                }
+            }
+            csPtr = &csBuf;
+        } else {
+            csPtr = &cands(syl[i]);
+        }
+        const auto &cs = *csPtr;
         if (cs.empty()) return R; // unknown -> no legal decode
         std::vector<std::pair<double, std::string>> scored;
         for (auto &pr : cs) {
@@ -377,8 +419,16 @@ DecodeResult OnnxDecoder::decodeImpl(const std::vector<std::string> &syl, int n,
         });
         std::vector<std::string> rk;
         for (auto &p : scored) rk.push_back(p.second);
+        // Default-on Taiwan digital-standard 台->臺 preference (臺 kept as #2)
+        if (rk.size() >= 2 && rk[0] == "臺") {
+            auto it = std::find(rk.begin(), rk.end(), "台");
+            if (it != rk.end()) {
+                rk.erase(it);
+                rk.insert(rk.begin(), "台");
+            }
+        }
         ranked.push_back(rk);
-        best.push_back(scored[0].second);
+        best.push_back(rk[0]);
         if (scored.size() > 1)
             margins.push_back(
                 {scored[0].first - scored[1].first, i, scored[1].second});

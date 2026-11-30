@@ -42,6 +42,12 @@ export function makeAssoc(storageKey = 'sloth-assoc') {
       }
       return out;
     },
+    hasBigram(prev, next) {
+      if (!prev || !next) return false;
+      if (user[prev + '\t' + next]) return true;
+      const d = dict[prev];
+      return !!(d && d.includes(next));
+    },
     hasTail() { return !!tail; },
     clearTail() { tail = ''; },
   };

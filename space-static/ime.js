@@ -13,7 +13,7 @@
 // non-autoregressive pass, per-position argmax over each syllable's legal
 // char-ids. No transformers.js, no autoregression, no onnxruntime.
 import { makeSegmenter } from './segment.js?v=20261201a';
-import { makeAssoc } from './assoc.js?v=20260711a';
+import { makeAssoc } from './assoc.js?v=20261201a';
 import './casing.js?v=20261201a';
 const { applyCanonicalCasing } = globalThis.SlothCasing;
 
@@ -638,9 +638,15 @@ async function decodeZh(sylsIn, forced={}, hints={}, ctx='', tonelessSet=null){
     const {data:bd,V:bV}=await encForwardBatch(rows);
     let bj=0,bv=-Infinity;
     const typedLen=strip(syls[i]).length;
+    const prevCh = i > 0 ? (candSet(syls[i-1]).chars[0] || '') : (ctx ? [...ctx].pop() : '');
     fixes.forEach((f,j)=>{ let best=-Infinity;
       for(const c of f.chars){ const id=char2id[c];
-        if(id!=null){ const v=bd[(j*syls.length+i)*bV+id]; if(v>best)best=v; } }
+        if(id!=null){
+          let v=bd[(j*syls.length+i)*bV+id];
+          if(prevCh && assoc.hasBigram(prevCh, c)) v += 2.0;
+          if(v>best)best=v;
+        }
+      }
       // prior: a MISSED key (longer corrected base) is the common slip
       best += 1.5*(strip(f.syl).length - typedLen);
       if(best>bv){bv=best;bj=j;} });
@@ -672,6 +678,34 @@ async function decodeZh(sylsIn, forced={}, hints={}, ctx='', tonelessSet=null){
     margins.push(scored.length>1?scored[0].v-scored[1].v:Infinity);
     if(forced[i0]!=null){ chars.push(forced[i0]); continue; }
     chars.push(rChars.length?rChars[0]:syls[i0]);
+  }
+  // Strictly-gated anomaly-triggered missing-final repair (is_ins with assoc_tc.tsv pre-filter)
+  for(let i0=0;i0<syls.length;i0++){
+    if(forced[i0]!=null || margins[i0]>=0.5 || strip(syls[i0]).length>=3) continue;
+    const prevCh = i0>0 ? chars[i0-1] : (ctx ? [...ctx].pop() : '');
+    if(!prevCh) continue;
+    const insFixes=typoFixes(syls[i0])
+      .filter(f=>strip(f.syl).length>strip(syls[i0]).length && sylVocab[f.syl]!=null && f.chars.some(c=>char2id[c]!=null && assoc.hasBigram(prevCh,c)))
+      .slice(0,3);
+    if(!insFixes.length) continue;
+    const baseIds=syls.map(s=>sylVocab[s]??1);
+    const rows=insFixes.map(f=>{const r=[...baseIds];r[i0]=sylVocab[f.syl];return r;});
+    const {data:bd,V:bV}=await encForwardBatch(rows);
+    let bestC=null, bestV=-Infinity;
+    insFixes.forEach((f,j)=>{
+      for(const c of f.chars){
+        if(!assoc.hasBigram(prevCh,c)) continue;
+        const id=char2id[c]; if(id==null) continue;
+        const v=bd[(j*syls.length+i0)*bV+id] + 1.5;
+        if(v>bestV){ bestV=v; bestC=c; }
+      }
+    });
+    const origId=char2id[chars[i0]];
+    const origV=origId!=null ? data[(L+i0)*V+origId] : -Infinity;
+    if(bestC && bestV > origV + 1.0){
+      chars[i0]=bestC;
+      ranked[i0]=[bestC, ...ranked[i0].filter(c=>c!==bestC)];
+    }
   }
   return{chars,cands:ranked,margins};
 }

@@ -50,7 +50,8 @@ public:
     OnnxDecoder &operator=(const OnnxDecoder &) = delete;
 
     DecodeResult decode(const std::vector<std::string> &syllables, int n,
-                        const std::string &context) override;
+                        const std::string &context,
+                        const std::vector<int> &toneless = {}) override;
     DecodeResult
     decodeWithHints(const std::vector<std::string> &syllables,
                     const std::map<int, std::string> &hints) override;
@@ -84,7 +85,8 @@ private:
     bonus(const std::vector<std::string> &syl) const;
     DecodeResult decodeImpl(const std::vector<std::string> &syl, int n,
                             const std::map<int, std::string> &hints,
-                            const std::string &context);
+                            const std::string &context,
+                            const std::vector<int> &toneless = {});
     std::vector<std::pair<double, std::string>>
     phrases(const std::vector<std::string> &syl, int at, int n);
     void loadTable(const std::string &tsv);
