@@ -235,7 +235,12 @@ class SlothImeService : InputMethodService(),
             cls == android.text.InputType.TYPE_CLASS_DATETIME
         privateField = password
         english = password || nonText
+        val suppressCasing = password || (cls == android.text.InputType.TYPE_CLASS_TEXT &&
+            (variation == android.text.InputType.TYPE_TEXT_VARIATION_URI ||
+             variation == android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS ||
+             variation == android.text.InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS))
         core.setEnglishMode(english)
+        core.setSuppressCasing(suppressCasing)
         if (::keyboard.isInitialized) keyboard.setEnglish(english)
         setContextFromField()
         symbolsShowing = false

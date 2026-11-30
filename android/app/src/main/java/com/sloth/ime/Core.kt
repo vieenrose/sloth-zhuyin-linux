@@ -72,6 +72,7 @@ class Core {
     fun setContext(text: String) = nativeSetContext(handle, text)
     fun setEnglishMode(on: Boolean) = nativeSetEnglishMode(handle, on)
     fun setFullWidth(on: Boolean) = nativeSetFullWidth(handle, on)
+    fun setSuppressCasing(on: Boolean) = nativeSetSuppressCasing(handle, on)
 
     // ---- composing input (main-safe) --------------------------------------
     /** A printable ASCII key from the soft keyboard. */
@@ -172,6 +173,7 @@ class Core {
     private external fun nativeSetContext(handle: Long, ctx: String)
     private external fun nativeSetEnglishMode(handle: Long, on: Boolean)
     private external fun nativeSetFullWidth(handle: Long, on: Boolean)
+    private external fun nativeSetSuppressCasing(handle: Long, on: Boolean)
 
     private external fun nativeFeedKey(handle: Long, cp: Int): Int
     private external fun nativeToneOrSpace(handle: Long, cp: Int): Int

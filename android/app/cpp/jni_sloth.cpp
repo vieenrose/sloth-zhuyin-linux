@@ -203,6 +203,9 @@ JNI(void, nativeSetEnglishMode)(JNIEnv *, jobject, jlong h, jboolean on) {
 JNI(void, nativeSetFullWidth)(JNIEnv *, jobject, jlong h, jboolean on) {
     sess(h)->setFullWidth(on == JNI_TRUE);
 }
+JNI(void, nativeSetSuppressCasing)(JNIEnv *, jobject, jlong h, jboolean on) {
+    sess(h)->setSuppressCasing(on == JNI_TRUE);
+}
 
 // ---- composing input (cheap) ----------------------------------------------
 

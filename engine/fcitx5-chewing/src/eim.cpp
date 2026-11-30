@@ -556,6 +556,7 @@ void ChewingEngine::startDecode(InputContext *ic, bool commitDirect) {
         });
 
     worker_ = std::thread([this, icRef, generation, n, pureZh, commitDirect,
+                           suppressCasing,
                            toks = std::vector<sloth::SegTok>(comp_.toks),
                            positions = std::move(positions),
                            context = std::move(context)]() {

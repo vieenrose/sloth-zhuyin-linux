@@ -113,6 +113,10 @@ public:
         std::lock_guard<std::mutex> lk(mu_);
         fullWidth_ = on;
     }
+    void setSuppressCasing(bool on) {
+        std::lock_guard<std::mutex> lk(mu_);
+        suppressCasing_ = on;
+    }
 
     // ---- composing input (all cheap, UI thread) ----------------------------
 
@@ -309,7 +313,8 @@ public:
         for (size_t i = 0; i < toks.size();) {
             if (!toks[i].zh) {
                 std::string d = applyCanonicalCasing(
-                    toks[i].v, runCtx, prevEnTok, toks[i].forcedEn, false);
+                    toks[i].v, runCtx, prevEnTok, toks[i].forcedEn,
+                    suppressCasing_);
                 disp.push_back(d);
                 runCtx += d;
                 if (d != " ") prevEnTok = d;
@@ -597,7 +602,7 @@ public:
                 if (!comp_.toks[i].zh) {
                     std::string d = applyCanonicalCasing(
                         comp_.toks[i].v, casCtx, prevEnTok,
-                        comp_.toks[i].forcedEn, false);
+                        comp_.toks[i].forcedEn, suppressCasing_);
                     disp.push_back(d);
                     casCtx += d;
                     if (d != " ") prevEnTok = d;
@@ -967,6 +972,7 @@ private:
 
     bool enMode_ = false;
     bool fullWidth_ = false;
+    bool suppressCasing_ = false;
     bool symbolMode_ = false;
     bool shiftDownForFullwidth_ = false; // reserved for Shift+Space handling
 

@@ -12,8 +12,10 @@
 // forward pass compiled to WebAssembly (enc/slothe.{js,wasm} + the GGUF). One
 // non-autoregressive pass, per-position argmax over each syllable's legal
 // char-ids. No transformers.js, no autoregression, no onnxruntime.
-import { makeSegmenter } from './segment.js?v=20260710zw';
+import { makeSegmenter } from './segment.js?v=20261201a';
 import { makeAssoc } from './assoc.js?v=20260711a';
+import './casing.js?v=20261201a';
+const { applyCanonicalCasing } = globalThis.SlothCasing;
 
 const ENC = './enc/';   // slothe.{js,wasm} + slothe-t-12m-256x12.gguf + syl_vocab.json + char2id.json
 const TONES = 'ˊˇˋ˙';
@@ -249,7 +251,17 @@ function staleFor(i){
 }
 function displayFor(i){
   const tok=committed[i];
-  if(tok.t!=='zh') return tok.v;
+  if(tok.t!=='zh'){
+    let leftCtx='';
+    let prevEnTok='';
+    for(let k=0;k<i;k++){
+      const d=displayFor(k);
+      leftCtx+=d;
+      if(committed[k].t==='zh') prevEnTok='';
+      else if(d!==' ') prevEnTok=d;
+    }
+    return applyCanonicalCasing(tok.v, leftCtx, prevEnTok, !!tok.forcedEn, false);
+  }
   if(overrides[i]) return overrides[i];
   if(pvKey===bufKey() && pvChars[i]!=null) return pvChars[i];
   const st=staleFor(i); if(st!=null) return st;
@@ -443,7 +455,9 @@ async function runPreview(){
       const hints={}; let rel=0;
       for(let q=0;q<seg.length;q++) if(seg[q].t==='zh'){
         const oi=segIdx[q]; if(overrides[oi]) hints[rel]=overrides[oi]; rel++; }
-      const r=zh.length?await decodeZh(zh,{},hints,ctxAcc):{chars:[],cands:[],margins:[]};
+      const tonelessSet = new Set();
+      zhIdx.forEach((ci,zi)=>{ if(committed[ci].anyTone) tonelessSet.add(zi); });
+      const r=zh.length?await decodeZh(zh,{},hints,ctxAcc,tonelessSet):{chars:[],cands:[],margins:[]};
       if(r.chars.length) ctxAcc=(ctxAcc+r.chars.join('')).slice(-CTX_MAX);
       let zc=0;
       for(const tok of seg) if(tok.t==='zh'){ zhCands.push(r.cands[zc]); zhChars.push(r.chars[zc]); zhMargins.push((r.margins||[])[zc] ?? Infinity); zc++; }
@@ -585,14 +599,39 @@ async function encForward(syls){ return slotheForward(syls); }
 // batched forward for typo scoring: rows = variants of the same sentence
 async function encForwardBatch(rows){ return slotheForwardBatch(rows); }
 const LEARN_BONUS=2.0;   // recalibrated 2026-07-11: 6.0 over-personalized (59% vs 74% on the 免選字 set with a used store); 2.0 keeps near-tie flips (ㄧㄣ→音) without overriding strong context
-async function decodeZh(sylsIn, forced={}, hints={}, ctx=''){
+const ZHUYIN_INITIALS = new Set('ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙ');
+const ALL_TONES = ['', 'ˊ', 'ˇ', 'ˋ', '˙'];
+function candSetAnyTone(syl, anyTone) {
+  if (!anyTone) return candSet(syl);
+  const base = strip(syl);
+  const chars = [], ids = [], seen = new Set();
+  for (const t of ALL_TONES) {
+    const cs = candSet(base + t);
+    for (let k = 0; k < cs.chars.length; k++) {
+      if (!seen.has(cs.chars[k])) {
+        seen.add(cs.chars[k]);
+        chars.push(cs.chars[k]);
+        ids.push(cs.ids[k]);
+      }
+    }
+  }
+  return { chars, ids };
+}
+async function decodeZh(sylsIn, forced={}, hints={}, ctx='', tonelessSet=null){
   // typo tolerance: an impossible syllable (no legal chars) is replaced by
   // the edit-distance-1 correction the model itself scores highest. Legal
   // syllables never enter this path.
   const syls=[...sylsIn];
   for(let i=0;i<syls.length;i++){
     if(candSet(syls[i]).ids.length) continue;
-    const fixes=typoFixes(syls[i]).filter(f=>sylVocab[f.syl]!=null&&f.chars.some(c=>char2id[c]!=null));
+    let fixes=typoFixes(syls[i]).filter(f=>sylVocab[f.syl]!=null&&f.chars.some(c=>char2id[c]!=null));
+    // Contextual initial-only shorthand (e.g. ㄉ -> 搭/等/到)
+    if(!fixes.length && ZHUYIN_INITIALS.has(strip(syls[i]))){
+      const init=strip(syls[i]);
+      const tone=[...syls[i]].filter(c=>TONES.includes(c)).join('');
+      const candSyls=Object.keys(sylVocab).filter(s=>s.startsWith(init)&&(!tone||s.endsWith(tone)));
+      fixes=candSyls.slice(0,12).map(s=>({syl:s,chars:candSet(s).chars}));
+    }
     if(!fixes.length) continue;
     const baseIds=syls.map(s=>sylVocab[s]??1);
     const rows=fixes.map(f=>{const r=[...baseIds];r[i]=sylVocab[f.syl];return r;});
@@ -607,7 +646,7 @@ async function decodeZh(sylsIn, forced={}, hints={}, ctx=''){
       if(best>bv){bv=best;bj=j;} });
     syls[i]=fixes[bj].syl;
   }
-  const sets=syls.map(candSet);
+  const sets=syls.map((s,i)=>candSetAnyTone(s, tonelessSet && tonelessSet.has(i)));
   let hintIds=null;
   if(modelHasHints && Object.keys(hints).length){
     hintIds=new Array(syls.length).fill(0);
@@ -620,10 +659,19 @@ async function decodeZh(sylsIn, forced={}, hints={}, ctx=''){
     // model-score candidate order (chewing/新注音 rank by score, not table)
     const scored=cc.map((c,k)=>({c,v:data[(L+i0)*V+ids[k]] + (learn[syls[i0]]===c?LEARN_BONUS:0)}))
                    .sort((a,b)=>b.v-a.v);
-    ranked.push(scored.map(x=>x.c));
+    const rChars = scored.map(x=>x.c);
+    // Default-on Taiwan digital-standard 台->臺 preference (臺 kept as #2)
+    if (rChars.length >= 2 && rChars[0] === '臺') {
+      const taiIdx = rChars.indexOf('台');
+      if (taiIdx > 0) {
+        rChars.splice(taiIdx, 1);
+        rChars.unshift('台');
+      }
+    }
+    ranked.push(rChars);
     margins.push(scored.length>1?scored[0].v-scored[1].v:Infinity);
     if(forced[i0]!=null){ chars.push(forced[i0]); continue; }
-    chars.push(scored.length?scored[0].c:syls[i0]);
+    chars.push(rChars.length?rChars[0]:syls[i0]);
   }
   return{chars,cands:ranked,margins};
 }
