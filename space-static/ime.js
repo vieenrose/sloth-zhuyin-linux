@@ -453,10 +453,11 @@ async function runPreview(){
       const zh=seg.filter(t=>t.t==='zh').map(t=>t.v);
       // user picks (overrides) condition the whole segment's re-decode
       const hints={}; let rel=0;
-      for(let q=0;q<seg.length;q++) if(seg[q].t==='zh'){
-        const oi=segIdx[q]; if(overrides[oi]) hints[rel]=overrides[oi]; rel++; }
       const tonelessSet = new Set();
-      zhIdx.forEach((ci,zi)=>{ if(committed[ci].anyTone) tonelessSet.add(zi); });
+      for(let q=0;q<seg.length;q++) if(seg[q].t==='zh'){
+        const oi=segIdx[q]; if(overrides[oi]) hints[rel]=overrides[oi];
+        if(seg[q].anyTone) tonelessSet.add(rel);
+        rel++; }
       const r=zh.length?await decodeZh(zh,{},hints,ctxAcc,tonelessSet):{chars:[],cands:[],margins:[]};
       if(r.chars.length) ctxAcc=(ctxAcc+r.chars.join('')).slice(-CTX_MAX);
       let zc=0;
