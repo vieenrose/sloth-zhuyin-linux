@@ -17,10 +17,15 @@
 // so the DP keeps real words whole even when they contain a valid zhuyin
 // substring (code=ㄏㄟ+de, api=ㄇㄣ+i). Not exhaustive — the Shift English mode
 // covers the rest.
-import { createRequire } from 'module';
-const _casing = (() => {
+const _casing = await (async () => {
   if (typeof globalThis !== 'undefined' && globalThis.SlothCasing) return globalThis.SlothCasing;
-  try { return createRequire(import.meta.url)('./casing.js'); } catch { return null; }
+  if (typeof process !== 'undefined' && process.versions?.node) {
+    try {
+      const { createRequire } = await import('module');
+      return createRequire(import.meta.url)('./casing.js');
+    } catch { return null; }
+  }
+  return null;
 })();
 const isProtectedEnglishOrAlnum = lower => _casing ? _casing.isProtectedEnglishOrAlnum(lower) : false;
 
