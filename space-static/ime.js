@@ -15,6 +15,7 @@
 import { makeSegmenter } from './segment.js?v=20261201b';
 import { makeAssoc } from './assoc.js?v=20261201a';
 import './casing.js?v=20261201a';
+import { makeDisplay } from './display.js?v=20261202a';
 const { applyCanonicalCasing } = globalThis.SlothCasing;
 
 const ENC = './enc/';   // slothe.{js,wasm} + slothe-t-12m-256x12.gguf + syl_vocab.json + char2id.json
@@ -93,9 +94,9 @@ fetch('assoc_tc.tsv').then(r=>r.ok?r.text():'').then(t=>assoc.load(t)).catch(()=
 let predictChain = 0;
 
 function resetRun(){ rawKeys=''; }
-function insertTok(tok){ committed.splice(cursor,0,tok); overrides.splice(cursor,0,null); cursor++; }
+function insertTok(tok){ committed.splice(cursor,0,tok); overrides.splice(cursor,0,null); cursor++; invalidateDisplay(); }
 function commitRun(){ for(const t of runToks()) insertTok(t); resetRun(); }
-function clearAll(){ committed=[];overrides=[];cursor=0;resetRun();pvKey=null;fix=-1; }
+function clearAll(){ committed=[];overrides=[];cursor=0;resetRun();pvKey=null;fix=-1; invalidateDisplay(); }
 
 // insert a literal symbol/punctuation directly (、 / and English symbols),
 // bypassing zhuyin parsing — for the punctuation buttons.
@@ -127,7 +128,7 @@ function feedKey(k){
 function backspace(){
   fix=-1;
   if(rawKeys){ rawKeys=rawKeys.slice(0,-1); }
-  else if(cursor>0){ committed.splice(cursor-1,1); overrides.splice(cursor-1,1); cursor--; }
+  else if(cursor>0){ committed.splice(cursor-1,1); overrides.splice(cursor-1,1); cursor--; invalidateDisplay(); }
   render();
 }
 // Delete a char from the committed OUTPUT (the textarea) at its caret — so on a
@@ -209,7 +210,7 @@ function pickCand(j){                 // j is index within current page
   const cands=pvCands[fix]||[];
   const idx=fixPage*PAGE+j;
   if(idx>=cands.length) return;
-  overrides[fix]=cands[idx];
+  overrides[fix]=cands[idx]; invalidateDisplay();
   const syl=committed[fix].v;
   learn[syl]=cands[idx]; saveLearn();
   if(preFixCursor>=0){ cursor=preFixCursor; preFixCursor=-1; } // chewing: restore
@@ -219,9 +220,9 @@ function pickCand(j){                 // j is index within current page
 }
 function pickPhrase(p){               // p = {ph, at}: 2-char phrase at [at, at+1]
   const at=p.at!=null?p.at:fix, chars=[...(p.ph||p)];
-  overrides[at]=chars[0];
+  overrides[at]=chars[0]; invalidateDisplay();
   let n=at+1; while(n<committed.length&&committed[n].t!=='zh') n++;
-  if(n<committed.length&&chars[1]) overrides[n]=chars[1];
+  if(n<committed.length&&chars[1]) { overrides[n]=chars[1]; invalidateDisplay(); }
   learn[committed[at].v]=chars[0];
   if(n<committed.length&&chars[1]) learn[committed[n].v]=chars[1];
   saveLearn();
@@ -230,49 +231,27 @@ function pickPhrase(p){               // p = {ph, at}: 2-char phrase at [at, at+
 }
 
 let staleToks=[], staleChars=[];      // last successful conversion snapshot
-function staleFor(i){
-  // stable display while a decode is in flight: reuse the previous decoded
-  // char for tokens unchanged at the same position from the start (prefix)
-  // or from the end (suffix — covers mid-sentence edits). New/changed
-  // tokens show bopomofo until their first decode, like chewing's cursor.
-  const n=committed.length, m=staleToks.length;
-  if(i<m && staleToks[i].t===committed[i].t && staleToks[i].v===committed[i].v){
-    let ok=true;                       // prefix must match up to i
-    for(let k=0;k<=i;k++){ if(k>=m||staleToks[k].t!==committed[k].t||staleToks[k].v!==committed[k].v){ok=false;break;} }
-    if(ok) return staleChars[i];
-  }
-  const j=m-(n-i);                     // suffix alignment
-  if(j>=0 && j<m && staleToks[j].t===committed[i].t && staleToks[j].v===committed[i].v){
-    let ok=true;
-    for(let k=i;k<n;k++){ const q=m-(n-k); if(q<0||staleToks[q].t!==committed[k].t||staleToks[q].v!==committed[k].v){ok=false;break;} }
-    if(ok) return staleChars[j];
-  }
-  return null;
-}
-function displayFor(i){
-  const tok=committed[i];
-  if(tok.t!=='zh'){
-    let leftCtx='';
-    let prevEnTok='';
-    for(let k=0;k<i;k++){
-      const d=displayFor(k);
-      leftCtx+=d;
-      if(committed[k].t==='zh') prevEnTok='';
-      else if(d!==' ') prevEnTok=d;
-    }
-    return applyCanonicalCasing(tok.v, leftCtx, prevEnTok, !!tok.forcedEn, false);
-  }
-  if(overrides[i]) return overrides[i];
-  if(pvKey===bufKey() && pvChars[i]!=null) return pvChars[i];
-  const st=staleFor(i); if(st!=null) return st;
-  return tok.v;                        // bopomofo until the first decode
-}
+// The display rules (and the stale-snapshot lookup they read) live in the pure
+// display.js so they can be unit-tested under plain node. Reading one token
+// now costs O(1) after the first read of a pass: the whole preedit string is
+// computed in a single left-to-right pass instead of each English token
+// re-deriving its left context by recursion (exponential in the token count —
+// spaces are tokens too — which froze the tab on ~10 English words).
+const display = makeDisplay({
+  committed:()=>committed, overrides:()=>overrides,
+  pvKey:()=>pvKey, pvChars:()=>pvChars, bufKey,
+  staleToks:()=>staleToks, staleChars:()=>staleChars,
+  casing:applyCanonicalCasing,
+});
+// Every mutation of committed / overrides / pvKey / pvChars / the stale
+// snapshot must drop the memo (display.js also drops it at the end of the
+// current task, so a miss can never span two keystrokes).
+function invalidateDisplay(){ display.invalidate(); }
+const displayFor = i => display.displayFor(i);
 function sentenceText(){
   // faithful: no injected CJK-Latin spaces (zh-TW convention; the inter-script
   // gap is typographic, supplied by the renderer). See docs/ZH-EN-MIXING.md.
-  let out='';
-  committed.forEach((tok,i)=>{ out+=displayFor(i); });
-  return out;
+  return display.displayText();
 }
 
 // ---- rendering ----
@@ -384,7 +363,7 @@ function render(){
       pvCands[li].slice(0,6).forEach(c=>{
         const b=document.createElement('button'); b.className='cand'+(c===cur?' sel':'');
         b.textContent=c;
-        b.onclick=()=>{ overrides[li]=c;
+        b.onclick=()=>{ overrides[li]=c; invalidateDisplay();
           const syl=committed[li].v;
           learn[syl]=c; saveLearn();
           pvKey=null; schedulePreview(); render(); };
@@ -429,7 +408,7 @@ function render(){
 let previewTimer=null, previewBusy=false, previewGen=0;
 function schedulePreview(){
   if(!ready) return;
-  if(!committed.some(t=>t.t==='zh')){ pvKey=bufKey(); pvChars=committed.map(t=>t.v); pvCands=committed.map(t=>[t.v]); return; }
+  if(!committed.some(t=>t.t==='zh')){ pvKey=bufKey(); pvChars=committed.map(t=>t.v); pvCands=committed.map(t=>[t.v]); invalidateDisplay(); return; }
   if(pvKey===bufKey()) return;
   // do NOT reset a pending timer on every keystroke — that starves the
   // decode during continuous typing (everything stayed bopomofo until a
@@ -477,7 +456,7 @@ async function runPreview(){
       }
       // even a STALE decode (user typed meanwhile) seeds the snapshot so the
       // unchanged prefix/suffix paints converted mid-burst (chewing-like)
-      staleToks=toksSnap; staleChars=chars;
+      staleToks=toksSnap; staleChars=chars; invalidateDisplay();
       if(key===bufKey()){ pvChars=chars; pvCands=cands; pvMargins=margins; pvKey=key; }
       render();
     }
@@ -525,7 +504,7 @@ async function commitPrefix(n){
   ta.value=ta.value.slice(0,a)+t+ta.value.slice(b);
   ta.selectionStart=ta.selectionEnd=a+t.length;
   assoc.record(t); predictChain=0;
-  committed=committed.slice(n); overrides=overrides.slice(n);
+  committed=committed.slice(n); overrides=overrides.slice(n); invalidateDisplay();
   cursor=committed.length; pvKey=null; fix=-1;
   render(); schedulePreview();
 }
