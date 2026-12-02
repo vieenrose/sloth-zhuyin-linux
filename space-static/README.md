@@ -46,3 +46,31 @@ TW-chat register fine-tuned)** used by the desktop/Android frontends. All weight
 (GGUF + fp32 masters) and training/eval scripts: 
 [Luigi/sloth-ime-models](https://huggingface.co/Luigi/sloth-ime-models) · 
 [reproducibility guide](https://github.com/vieenrose/sloth-zhuyin-linux#reproducibility)
+
+
+## Cache busting — the rule
+
+The Space is a static asset tree served with long-lived caching, and the
+modules are imported by URL: `index.html` loads `./ime.js?v=…`, and `ime.js`
+imports `./segment.js?v=…`, `./assoc.js?v=…`, `./casing.js?v=…`,
+`./display.js?v=…`.
+
+**Change the contents of any module `index.html` (re)loads → bump that module's
+`?v=` in the same commit.** Date-based: `20261201a` → `20261201b` on the same
+day, `20261202a` the next. Two things make this non-optional: the bump on the
+`<script src>` only covers `ime.js`, so every import inside `ime.js` needs its
+own; and a stale URL does not show a visitor an old look, it makes them keep
+typing with the **old input method** — that is why the `displayFor` freeze fix
+had to be shipped twice (`1ff04d7` bumped nothing outside `ime.js`, so
+returning visitors kept executing the cached pre-fix copy until `49e30a6`).
+
+Pure logic lives in importable modules — `segment.js` (re-segmentation),
+`casing.js` (canonical casing), `display.js` (the preedit display, computed in
+one linear pass) — so it is testable under plain node without `ime.js`'s
+WASM/DOM shell:
+
+    node space-static/test-segment.mjs                # DP zh/en re-segmentation
+    node space-static/test-codeswitch.mjs             # zh/en feedKey laws
+    node space-static/test-codeswitch-exhaustive.mjs  # full sweep (known-red: 600/619)
+    node space-static/test-display.mjs                # display laws + linear cost
+
