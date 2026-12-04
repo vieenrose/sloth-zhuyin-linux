@@ -22,8 +22,8 @@ android {
         applicationId = "com.sloth.ime"
         minSdk = 30            // Android 11, BOOX Tab Mini C
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.2.1"
+        versionCode = 3
+        versionName = "0.3.0"
 
         // arm64-v8a ONLY — the only ABI the Tab Mini C needs.
         ndk {
