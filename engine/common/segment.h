@@ -115,8 +115,19 @@ public:
                  i + 1 < n && isDigit(keys[i + 1]));
             if (!isDecimalDot) {
                 for (const auto &s : zhAt(keys, i)) {
-                    double c = s.hard ? (s.syms >= 2 ? 1.0 : 2.6)
-                                      : (s.syms >= 2 ? 3.0 : 4.2);
+                    // A single-symbol syllable is cheap when its one key is a
+                    // DIGIT and it carries a tone (9+6=ㄞˊ, 1+9+3=ㄅㄞˇ): a digit
+                    // key never continues an English word, so there is nothing
+                    // to protect and the zhuyin reading has to win — otherwise
+                    // the syllable boundary right before the English word is
+                    // lost (96safari -> ㄞˊ|safari, z0696boba -> ㄈㄢˊ|ㄞˊ|boba).
+                    // A LETTER + tone key (i+6=ㄛˊ) does continue one (wifi6,
+                    // 3gpt4), so that case stays expensive at 2.6.
+                    const bool digitTone1 =
+                        s.hasTone && s.syms == 1 && isDigit(keys[i]);
+                    double c = s.hard
+                                   ? ((s.syms >= 2 || digitTone1) ? 1.0 : 2.6)
+                                   : (s.syms >= 2 ? 3.0 : 4.2);
                     if (s.typo) c += 1.5;
                     // A known English word (segmentWords()) followed by a valid
                     // non-typo Zhuyin syllable (e.g. check + u = check + ㄧ)
@@ -267,14 +278,23 @@ public:
                 auto syls = fullZhParse(t.v);
                 bool confident = syls.size() >= 2;
                 bool hasMultiSym = false;
+                int singleSym = 0;
                 for (const auto &s : syls) {
                     int sc = symCount(s);
                     if (sc < 2) confident = false;
+                    if (sc < 2) singleSym++;
                     if (sc >= 2) hasMultiSym = true;
                 }
                 bool adjZhParse = false;
+                // At most ONE single-symbol syllable: a toneless zhuyin run
+                // typed between CJK is made of real syllables (upgj=ㄨㄆ|ㄍㄧ,
+                // xut=ㄌㄧ|ㄔ), while an English word only ever tiles through a
+                // chain of single-symbol ones (laptop=ㄅㄚ|ㄠ|ㄇㄣ|ㄔ|ㄟ|ㄣ). Without
+                // that limit the recovery swept up every out-of-dictionary word
+                // typed right after a tone key (183laptop became
+                // ㄅㄚˇ|ㄠ|ㄇㄣ|ㄔ|ㄟ|ㄣ).
                 if (!confident && syls.size() >= 2 && hasMultiSym &&
-                    t.v.size() <= 8) {
+                    t.v.size() <= 8 && singleSym <= 1) {
                     bool hasUpper = false;
                     std::string lower = t.v;
                     for (unsigned char ch : t.v) {
