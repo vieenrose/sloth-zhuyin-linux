@@ -52,6 +52,14 @@ public:
     DecodeResult decode(const std::vector<std::string> &syllables, int n,
                         const std::string &context,
                         const std::vector<int> &toneless = {}) override;
+    // Decoder declares this 3-arg form as a pure virtual, and the 4-arg overload
+    // above cannot satisfy it (a default argument does not make one function
+    // override another). Without it OnnxDecoder stays abstract and
+    // std::make_unique<OnnxDecoder> in jni_sloth.cpp fails to compile.
+    DecodeResult decode(const std::vector<std::string> &syllables, int n,
+                        const std::string &context) override {
+        return decode(syllables, n, context, {});
+    }
     DecodeResult
     decodeWithHints(const std::vector<std::string> &syllables,
                     const std::map<int, std::string> &hints) override;
