@@ -12,10 +12,10 @@
 // forward pass compiled to WebAssembly (enc/slothe.{js,wasm} + the GGUF). One
 // non-autoregressive pass, per-position argmax over each syllable's legal
 // char-ids. No transformers.js, no autoregression, no onnxruntime.
-import { makeSegmenter } from './segment.js?v=20261201b';
-import { makeAssoc } from './assoc.js?v=20261201a';
-import './casing.js?v=20261201a';
-import { makeDisplay } from './display.js?v=20261202a';
+import { makeSegmenter } from './segment.js?v=v0.3.0';
+import { makeAssoc } from './assoc.js?v=v0.3.0';
+import './casing.js?v=v0.3.0';
+import { makeDisplay } from './display.js?v=v0.3.0';
 const { applyCanonicalCasing } = globalThis.SlothCasing;
 
 const ENC = './enc/';   // slothe.{js,wasm} + slothe-t-12m-256x12.gguf + syl_vocab.json + char2id.json
