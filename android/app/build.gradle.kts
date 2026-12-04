@@ -129,18 +129,44 @@ dependencies {
  * Source of truth: /home/luigi/sloth-zhuyin-linux/model/
  */
 val modelDir = rootProject.file("../model")
-val encDir   = rootProject.file("../model/slothe_10m_onnx")
+// Trained encoder + ternary live in space-static/enc/, which is TRACKED. Not in
+// model/slothe_10m_onnx/, which .gitignore:22 keeps out of the repo: a clean
+// checkout has nothing there, and `from()` on a missing directory copies nothing
+// and still reports SUCCESS. The two directories hold the same bytes; enc/ is
+// the one that survives a fresh clone (and is what the web demo ships).
+val encDir   = rootProject.file("../space-static/enc")
+
+// src/main/assets/sloth is gitignored too, so nothing in the staging dir is
+// recoverable from a stale working tree — an APK built without these installs,
+// draws a keyboard, and can never decode a single syllable. Checked at
+// configuration time, not in doFirst {}, because a doFirst {} lambda in a .kts
+// script captures the script object, which the configuration cache cannot
+// serialize.
+val missingModelAssets = listOf(
+    modelDir to listOf("phonetic_table.tsv", "assoc_tc.tsv"),
+    encDir to listOf("char2id.json", "syl_vocab.json", "slothe-t-12m-256x12.gguf"),
+    rootProject.file("../eval") to listOf("reference_mspy.tsv"),
+).flatMap { (dir, names) -> names.filterNot { File(dir, it).isFile } }
+if (missingModelAssets.isNotEmpty()) {
+    throw org.gradle.api.GradleException(
+        "Model assets missing for the APK build: ${missingModelAssets.joinToString()}. " +
+            "An APK without them installs and cannot decode, so the build stops here."
+    )
+}
 
 val copyModelAssets by tasks.registering(Copy::class) {
-    description = "Stage vocab + phonetic table + 聯想 dict into src/main/assets/sloth"
+    description = "Stage vocab + phonetic table + 聯想 dict + ternary into src/main/assets/sloth"
     into(layout.projectDirectory.dir("src/main/assets/sloth"))
 
-    // NB: the model itself is now the ternary GGUF (slothe-t-12m-256x12.gguf), staged
-    // directly under src/main/assets/sloth/ (9.65 MB, ternary 256x12; master in model/slothe_t_12m/).
-    // The old model_quantized.onnx is no longer staged or loaded.
+    // The ternary GGUF is staged here rather than dropped into the (gitignored)
+    // assets dir by hand: doing it by hand is why a clean checkout used to ship
+    // an APK with no model in it. `noCompress` below keeps the .gguf STORED so
+    // the engine can mmap it straight out of the APK instead of extracting
+    // 10 MB on the first keystroke.
     from(encDir) {
         include("syl_vocab.json")
         include("char2id.json")
+        include("slothe-t-12m-256x12.gguf")
     }
     from(modelDir) {
         include("phonetic_table.tsv")
@@ -150,10 +176,8 @@ val copyModelAssets by tasks.registering(Copy::class) {
     from(rootProject.file("../eval")) {
         include("reference_mspy.tsv")
     }
-    // NB: no doFirst {} existence check here — an action lambda in a .kts script
-    // captures the script object, which the configuration cache cannot serialize.
-    // If encDir is missing the task simply copies nothing (the .onnx is absent and
-    // Core.init throws at runtime), which is the loud failure we want anyway.
+    // Existence of every file above is asserted at configuration time, so a clean
+    // checkout fails the build instead of shipping a keyboard that cannot type.
 }
 
 // Make every APK build stage the assets first.

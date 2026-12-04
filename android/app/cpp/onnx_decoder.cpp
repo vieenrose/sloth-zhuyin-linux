@@ -4,6 +4,7 @@
 // with the libslothe/ggml forward pass (formerly ONNX Runtime).
 #include "onnx_decoder.h"
 
+#include "display.h"  // sloth::splitUtf8, the shared word/phrase splitter
 #include "nlohmann/json.hpp"
 #include <algorithm>
 #include <array>
@@ -11,6 +12,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <limits>
+#include <set>
 #include <sstream>
 
 #ifdef __ANDROID__
@@ -324,7 +326,7 @@ DecodeResult OnnxDecoder::decodeImpl(const std::vector<std::string> &syl, int n,
                 "ㄅ","ㄆ","ㄇ","ㄈ","ㄉ","ㄊ","ㄋ","ㄌ","ㄍ","ㄎ","ㄏ",
                 "ㄐ","ㄑ","ㄒ","ㄓ","ㄔ","ㄕ","ㄖ","ㄗ","ㄘ","ㄙ"};
             std::string base;
-            for (auto &u : utf8Split(syl[i])) {
+            for (auto &u : splitUtf8(syl[i])) {
                 if (u != "ˊ" && u != "ˇ" && u != "ˋ" && u != "˙") base += u;
             }
             if (kInitials.count(base)) {
@@ -392,7 +394,7 @@ DecodeResult OnnxDecoder::decodeImpl(const std::vector<std::string> &syl, int n,
             csPtr = &candOverride[i];
         } else if (tonelessSet.count(i)) {
             std::string base;
-            for (auto &u : utf8Split(syl[i])) {
+            for (auto &u : splitUtf8(syl[i])) {
                 if (u != "ˊ" && u != "ˇ" && u != "ˋ" && u != "˙") base += u;
             }
             std::set<std::string> seen;
@@ -403,7 +405,8 @@ DecodeResult OnnxDecoder::decodeImpl(const std::vector<std::string> &syl, int n,
             }
             csPtr = &csBuf;
         } else {
-            csPtr = &cands(syl[i]);
+            csBuf = cands(syl[i]);  // cands() returns by value; keep it alive
+            csPtr = &csBuf;
         }
         const auto &cs = *csPtr;
         if (cs.empty()) return R; // unknown -> no legal decode
