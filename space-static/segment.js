@@ -104,8 +104,15 @@ export function makeSegmenter(DACHEN, TONEK, validBase, words=WORDS){
       if(!isDecimalDot){
         for(const s of zhAt(keys,i)){                       // zhuyin syllable
           // hard (tone/digit) syllables are cheap; soft (pure-letter) ones are
-          // expensive so they don't get carved out of English words (model, world)
-          let c = (s.hard ? (s.syms>=2?1.0:2.6) : (s.syms>=2?3.0:4.2)) + (s.typo?1.5:0);
+          // expensive so they don't get carved out of English words (model, world).
+          // A single-symbol syllable is cheap when its one key is a DIGIT and
+          // it carries a tone (9+6=ㄞˊ, 1+9+3=ㄅㄞˇ): a digit key never continues
+          // an English word, so there is nothing to protect and the zhuyin
+          // reading has to win — otherwise the syllable boundary right before
+          // the English word is lost (96safari -> ㄞˊ|safari, z0696boba ->
+          // ㄈㄢˊ|ㄞˊ|boba). A LETTER + tone key (i+6=ㄛˊ) does continue one
+          // (wifi6, 3gpt4), so that case stays expensive at 2.6.
+          let c = (s.hard ? ((s.syms>=2||(s.hasTone&&s.syms==1&&isDigit(keys[i])))?1.0:2.6) : (s.syms>=2?3.0:4.2)) + (s.typo?1.5:0);
           if(dp[i].dict && !s.typo) c = Math.min(c, 2.7);
           const nextIsSpace = (i+s.len<n && keys[i+s.len]===' ');
           const anyTone = !s.hasTone && ((i+s.len<n && !nextIsSpace) || (i+s.len===n && !explicitSpace));
@@ -178,7 +185,13 @@ export function makeSegmenter(DACHEN, TONEK, validBase, words=WORDS){
         const syls=fullZhParse(t.v);
         const confident = syls && syls.length>=2 && syls.every(s=>symCount(s)>=2);
         let adjZhParse = false;
-        if(!confident && syls && syls.length>=2 && syls.some(s=>symCount(s)>=2) && t.v.length<=8){
+        // At most ONE single-symbol syllable: a toneless zhuyin run typed
+        // between CJK is made of real syllables (upgj=ㄨㄆ|ㄍㄧ, xut=ㄌㄧ|ㄔ), while
+        // an English word only ever tiles through a chain of single-symbol ones
+        // (laptop=ㄅㄚ|ㄠ|ㄇㄣ|ㄔ|ㄟ|ㄣ, install=㄄|ㄛ|ㄙ|ㄋ|ㄔ|ㄇㄠ|ㄠ). Without that limit
+        // the recovery swept up every out-of-dictionary word typed right after
+        // a tone key (183laptop became ㄅㄚˇ|ㄠ|ㄇㄣ|ㄔ|ㄟ|ㄣ).
+        if(!confident && syls && syls.length>=2 && syls.some(s=>symCount(s)>=2) && t.v.length<=8 && syls.filter(s=>symCount(s)<2).length<=1){
           const lower=t.v.toLowerCase();
           const hasUpper=/[A-Z]/.test(t.v);
           const leftZh=refined.length?refined[refined.length-1].t==='zh':prevZh;
